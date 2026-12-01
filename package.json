@@ -1,6 +1,6 @@
 {
   "name": "dogpack",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Fast, GPU-accelerated Difference-of-Gaussians (XDoG, FDoG, ADoG, HDoG) for line drawing and edge stylization, with WebGPU/WebGL2 acceleration and automatic CPU fallback.",
   "license": "Apache-2.0",
   "author": "Doug Fenstermacher",
@@ -14,49 +14,94 @@
   "browser": "./dist/bundle/index.umd.js",
   "exports": {
     ".": {
-      "types": "./dist/types/index.d.ts",
-      "import": "./dist/esm/index.js",
-      "require": "./dist/cjs/index.js"
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
     },
     "./dog": {
-      "types": "./dist/types/dog/index.d.ts",
-      "import": "./dist/esm/dog/index.js",
-      "require": "./dist/cjs/dog/index.js"
+      "import": {
+        "types": "./dist/types/dog/index.d.ts",
+        "default": "./dist/esm/dog/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/dog/index.d.ts",
+        "default": "./dist/cjs/dog/index.js"
+      }
     },
     "./blur": {
-      "types": "./dist/types/blur/index.d.ts",
-      "import": "./dist/esm/blur/index.js",
-      "require": "./dist/cjs/blur/index.js"
+      "import": {
+        "types": "./dist/types/blur/index.d.ts",
+        "default": "./dist/esm/blur/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/blur/index.d.ts",
+        "default": "./dist/cjs/blur/index.js"
+      }
     },
     "./etf": {
-      "types": "./dist/types/etf/index.d.ts",
-      "import": "./dist/esm/etf/index.js",
-      "require": "./dist/cjs/etf/index.js"
+      "import": {
+        "types": "./dist/types/etf/index.d.ts",
+        "default": "./dist/esm/etf/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/etf/index.d.ts",
+        "default": "./dist/cjs/etf/index.js"
+      }
     },
     "./extensions": {
-      "types": "./dist/types/extensions/index.d.ts",
-      "import": "./dist/esm/extensions/index.js",
-      "require": "./dist/cjs/extensions/index.js"
+      "import": {
+        "types": "./dist/types/extensions/index.d.ts",
+        "default": "./dist/esm/extensions/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/extensions/index.d.ts",
+        "default": "./dist/cjs/extensions/index.js"
+      }
     },
     "./filters": {
-      "types": "./dist/types/filters/index.d.ts",
-      "import": "./dist/esm/filters/index.js",
-      "require": "./dist/cjs/filters/index.js"
+      "import": {
+        "types": "./dist/types/filters/index.d.ts",
+        "default": "./dist/esm/filters/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/filters/index.d.ts",
+        "default": "./dist/cjs/filters/index.js"
+      }
     },
     "./preprocess": {
-      "types": "./dist/types/preprocess/index.d.ts",
-      "import": "./dist/esm/preprocess/index.js",
-      "require": "./dist/cjs/preprocess/index.js"
+      "import": {
+        "types": "./dist/types/preprocess/index.d.ts",
+        "default": "./dist/esm/preprocess/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/preprocess/index.d.ts",
+        "default": "./dist/cjs/preprocess/index.js"
+      }
     },
     "./threshold": {
-      "types": "./dist/types/threshold.d.ts",
-      "import": "./dist/esm/threshold.js",
-      "require": "./dist/cjs/threshold.js"
+      "import": {
+        "types": "./dist/types/threshold.d.ts",
+        "default": "./dist/esm/threshold.js"
+      },
+      "require": {
+        "types": "./dist/cjs/threshold.d.ts",
+        "default": "./dist/cjs/threshold.js"
+      }
     },
     "./utils": {
-      "types": "./dist/types/utils/index.d.ts",
-      "import": "./dist/esm/utils/index.js",
-      "require": "./dist/cjs/utils/index.js"
+      "import": {
+        "types": "./dist/types/utils/index.d.ts",
+        "default": "./dist/esm/utils/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/utils/index.d.ts",
+        "default": "./dist/cjs/utils/index.js"
+      }
     },
     "./package.json": "./package.json"
   },
@@ -73,6 +118,9 @@
       ],
       "extensions": [
         "./dist/types/extensions/index.d.ts"
+      ],
+      "filters": [
+        "./dist/types/filters/index.d.ts"
       ],
       "preprocess": [
         "./dist/types/preprocess/index.d.ts"
