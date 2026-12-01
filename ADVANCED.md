@@ -21,7 +21,7 @@ const xdog = new dog.XDoG({
 });
 ```
 
-**Use when:** You want smooth, gradual transitions between black and white—ideal for pencil and pastel styles.
+**Use when:** You want smooth, gradual transitions between black and white (for pencil and pastel styles).
 
 #### Hysteresis Threshold (Canny-style)
 
@@ -103,9 +103,9 @@ The FDoG extends the basic DoG by replacing the single `sigma` parameter with th
 
 | Parameter | Default | Range | Description |
 |-----------|---------|-------|-------------|
-| `sigmaC` | 2.5 | 0.1–8.0 | Controls the width of the Gaussian used to blur the structure tensor when computing the Edge Tangent Flow. Small values can increase noise in the flow field but capture fine edge directions. Larger values smooth the flow but may distort fine features. |
-| `sigmaM` | 4.0 | 0–25 | Controls the width of the edge tangent-aligned line integral convolution that smooths the DoG response along edges. Larger values increase coherence by combining shorter disconnected segments into longer, continuous lines. However, very large values relative to `sigmaC`  may introduce noise into the edge lines. |
-| `sigmaA` | 1.0 | 0–10 | Applied as a post-processing line integral convolution along the ETF for anti-aliasing. A value of 0 disables this pass. Values of 0.5–2 provide typical anti-aliasing, while larger values create stylistic smoothing effects. |
+| `sigmaC` | 2.5 | 0.1-8.0 | Controls the width of the Gaussian used to blur the structure tensor when computing the Edge Tangent Flow. Small values can increase noise in the flow field but capture fine edge directions. Larger values smooth the flow but may distort fine features. |
+| `sigmaM` | 4.0 | 0-25 | Controls the width of the edge tangent-aligned line integral convolution that smooths the DoG response along edges. Larger values increase coherence by combining shorter disconnected segments into longer, continuous lines. However, very large values relative to `sigmaC`  may introduce noise into the edge lines. |
+| `sigmaA` | 1.0 | 0-10 | Applied as a post-processing line integral convolution along the ETF for anti-aliasing. A value of 0 disables this pass. Values of 0.5-2 provide typical anti-aliasing, while larger values create stylistic smoothing effects. |
 
 ## Color-Aware Stylization
 
@@ -243,7 +243,7 @@ function rgbToLab(imageData: ImageData): { l: ChannelImage; a: ChannelImage; b: 
 }
 ```
 
-**Formula:** `E = w_L x E_L + w_ab x E_ab` where w_L ≈ 0.8, w_ab ≈ 0.2
+**Formula:** `E = w_L * E_L * w_ab * E_ab` where w_L ~= 0.8, w_ab ~= 0.2
 
 **Advantages:**
 - Aligns with human visual perception (eyes are ~5x more sensitive to luminance than color)
@@ -293,7 +293,7 @@ The choice of preprocessing depends on the characteristics of your source image 
 
 ### Custom Preprocessing Pipeline
 
-For fine control over preprocessing, you can chain multiple operations using the Preprocessor class. The bilateral filter is the most important tool here—it smooths texture while preserving edges by averaging pixels based on both spatial proximity and intensity similarity:
+For fine control over preprocessing, you can chain multiple operations using the `Preprocessor` class. The bilateral filter is the most important tool as it smooths texture while preserving edges by averaging pixels based on both spatial proximity and intensity similarity:
 
 ```typescript
 import { preprocess } from 'dogpack';
@@ -323,11 +323,11 @@ import {
 
 ## Architecture
 
-The library uses a composition-based design that separates the core DoG algorithm from the blur implementation, allowing different blur strategies to be used interchangeably. This mirrors the theoretical structure where XDoG and FDoG differ primarily in how they compute their Gaussian blurs. ADoG does *not* reuse `DoGProcessor` — it has its own blur-and-subtract pipeline, feeding a tone-dependent noise-injected input through `IsotropicBlur` directly and computing a per-pixel adaptive (ρ-weighted) subtraction itself. HDoG doesn't introduce a new blur path at all — it runs FDoG and two ADoG passes (at scales `s` and `s' = 4s`) and combines their binarized outputs with a pixel-wise AND.
+The library uses a composition-based design that separates the core DoG algorithm from the blur implementation, allowing different blur strategies to be used interchangeably. This mirrors the theoretical structure where XDoG and FDoG differ primarily in how they compute their Gaussian blurs. ADoG has its own blur-and-subtract pipeline (not `DoGProcessor`) that feeds a tone-dependent noise-injected input through `IsotropicBlur` directly and computes a per-pixel adaptive (ρ-weighted) subtraction itself. HDoG runs FDoG and two ADoG passes (at scales `s` and `s' = 4s`) and combines their binarized outputs with a pixel-wise AND.
 
-#### XDoG / FDoG — the shared core
+#### XDoG / FDoG (shared core)
 
-XDoG and FDoG both route through `DoGProcessor`, differing only in which blur strategy they hand it. FDoG additionally computes an Edge Tangent Flow up front and uses it to build both of its blur strategies — but only `GradientAlignedBlur` goes through `DoGProcessor`; `FlowGuidedBlur` is invoked directly by FDoG afterward, for the flow-aligned smoothing (σm) and anti-aliasing (σa) passes:
+XDoG and FDoG both route through `DoGProcessor`, differing only in which blur strategy they hand it. FDoG additionally computes an Edge Tangent Flow up front and uses it to build both of its blur strategies but only `GradientAlignedBlur` goes through `DoGProcessor`. `FlowGuidedBlur` is invoked directly by FDoG afterward, for the flow-aligned smoothing (σm) and anti-aliasing (σa) passes:
 
 ```mermaid
 flowchart LR
@@ -344,7 +344,7 @@ flowchart LR
     FDoG -->|"σm smoothing, σa anti-aliasing<br/>(bypasses DoGProcessor)"| Flow
 ```
 
-#### ADoG — its own pipeline
+#### ADoG
 
 ADoG never touches `DoGProcessor`. It injects tone-dependent noise (skippable via `noiseScaleC: 0`), blurs the result with `IsotropicBlur` at two scales, then does its own ρ-weighted subtraction:
 
@@ -357,7 +357,7 @@ flowchart LR
     Weighted --> ADoG
 ```
 
-#### HDoG — orchestration and combine
+#### HDoG
 
 HDoG runs FDoG plus two ADoG instances (primary at scale `s`, secondary at scale `s' = 4s`) and AND-combines their binarized outputs:
 
@@ -418,7 +418,7 @@ Practically, this means you generally don't need to call `isSupported()` yoursel
 
 ## Working with Grayscale Images
 
-For performance-critical applications or batch processing, working directly with the internal grayscale image format avoids repeated conversions. The library uses Float32Array storage with values normalized to the 0–1 range:
+For performance-critical applications or batch processing, working directly with the internal grayscale image format avoids repeated conversions. The library uses Float32Array storage with values normalized to the 0-1 range:
 
 ```typescript
 import { 
@@ -444,7 +444,7 @@ const outputImageData = utilities.grayscaleToImageData(result);
 
 The Edge Tangent Flow field represents the direction of edges at each pixel and can be inspected for debugging or artistic purposes. Understanding the ETF helps in tuning the `sigmaC` parameter.
 
-`FDoG` doesn't expose a `computeETF` method, and `FlowField` doesn't have a `visualizeColor` method — it only exposes `getTangent(x, y)` plus `width`/`height`. To get at the ETF, construct an `EdgeTangentFlowComputer` directly, the same backend-agnostic way as the blur strategies (`create()`, not `new`), and draw the tangents yourself:
+`FDoG` only exposes `getTangent(x, y)` plus `width`/`height`. To get at the ETF, construct an `EdgeTangentFlowComputer` directly, the same backend-agnostic way as the blur strategies (`create()`, not `new`), and draw the tangents yourself:
 
 ```typescript
 import { EdgeTangentFlowComputer, utilities } from 'dogpack';
@@ -471,7 +471,7 @@ etfComputer.dispose(); // dispose() is an instance method, not static
 
 ### Processing with Pre-computed ETF
 
-For video processing or animation, computing the ETF once and reusing it across multiple frames can significantly improve performance. This is particularly useful when the scene structure remains relatively stable between frames. `compute()` is async and returns the resolved `FlowField` directly — there's no separate static `EdgeTangentFlowComputer.compute()`/`.dispose()` to call without first getting an instance via `create()`:
+For video processing or animation when the scene strucure remains relatively stable between frames, computing the ETF once and reusing it across multiple frames can significantly improve performance. `compute()` is async and returns the resolved `FlowField` directly:
 
 ```typescript
 import { dog, EdgeTangentFlowComputer } from 'dogpack';
@@ -491,7 +491,7 @@ fdog.dispose();
 
 `compute()` derives the flow field from a single scalar channel. If you want the ETF to respect edge structure across multiple co-registered channels at once (e.g. RGB, or Lab from the [Lab color-aware approach](#approach-2-perceptually-weighted-lab-color-space)) use `computeMultiChannel` instead. It combines the channels' structure tensors using Di Zenzo's multichannel approach (summing the per-channel tensors before eigendecomposition) rather than computing a separate tangent per channel and averaging them after the fact, so a single, better-informed eigendecomposition drives the resulting flow field.
 
-For the Lab conversion, use the built-in `rgbToLabChannels` helper rather than hand-rolling one — it takes an interleaved `RGBImage` and returns the three `ChannelImage`s directly:
+For the Lab conversion, use the built-in `rgbToLabChannels` helper rather than hand-rolling one.  It takes an interleaved `RGBImage` and returns the three `ChannelImage`s directly:
 
 ```typescript
 import { utilities } from 'dogpack';
@@ -541,23 +541,24 @@ const { result, etf, sharpened, thresholded, smoothed } =
 
 ADoG produces a screentoning effect: rather than a uniform black-and-white edge threshold, it generates a halftone-like pattern whose density is inversely proportional to local brightness. Dark regions fill in with a dense, noisy texture; light regions stay clean. It's the tool to reach for when you want a manga/comic-style screentone look rather than a line drawing.
 
-Based on: Kang, H. & Stamoulis, N. (2021), "Gaussian Image Binarization" (Section 3.2, Eqs. 3–6).
+Based on: Kang, H. & Stamoulis, N. (2021), "Gaussian Image Binarization" (Section 3.2, Eqs. 3-6).
 
 ### How it works
 
-XDoG and FDoG both use a single global contrast-sensitivity value in their DoG computation — every pixel gets the same edge/noise sensitivity. ADoG's key idea is to make that sensitivity a function of the pixel's own tone:
+XDoG and FDoG both use a single global contrast-sensitivity value in their DoG computation so every pixel gets the same edge/noise sensitivity. ADoG's key idea is to make that sensitivity a function of the pixel's own tone:
 
 1. **Adaptive noise injection (optional, Eq. 6):** before blurring, per-pixel Gaussian noise is added to the input, scaled by a tone-dependent σ. Darker pixels get more noise, lighter pixels get almost none. This is what gives the darker regions their grainy, screentone-like texture. Set `noiseScaleC: 0` to skip this step entirely.
 
     ```typescript
     function noiseSigma(I: number, noiseScaleC: number, s: number): number {
-      // c * (1 - tanh(s * I(x))) — darker pixels get more noise
+      // c * (1 - tanh(s * I(x)))
+      // (darker pixels get more noise)
       return noiseScaleC * (1 - Math.tanh(s * I));
     }
     ```
 
 2. **Two isotropic blurs**, same as XDoG: `sigma` (σc) and `sigma * k` (σs).
-3. **Per-pixel adaptive weight ρ(x) (Eq. 5):** computed from the *original*, pre-noise input. ρ ranges within `[tau, 1]` — darker pixels push ρ toward 1 (full-strength DoG response, more texture), brighter pixels push ρ toward `tau` (a nearly flat, textureless response).
+3. **Per-pixel adaptive weight ρ(x) (Eq. 5):** computed from the *original*, pre-noise input. ρ ranges within `[tau, 1]`. Darker pixels push ρ toward 1 (full-strength DoG response, more texture), brighter pixels push ρ toward `tau` (a nearly flat, textureless response).
 
     ```typescript
     function rho(I: number, tau: number, s: number): number {
@@ -577,7 +578,7 @@ XDoG and FDoG both use a single global contrast-sensitivity value in their DoG c
 
 5. **Threshold:** hard threshold by default (`HardThresholdStrategy`), producing a binarized screentone.
 
-The net effect: shadows get progressively denser screentone dots/noise as they get darker, while highlights stay clean — much like halftone printing responds to tone.
+The net effect: shadows get progressively denser screentone dots/noise as they get darker, while highlights stay clean which is much like how halftone printing responds to tone.
 
 ### Usage
 
@@ -606,7 +607,7 @@ const { result, sharpened, rawDoG, rhoMap, noisyInput } = await adog.processDeta
 
 // result:     final binarized screentone
 // sharpened:  ρ-weighted DoG response, pre-threshold
-// rawDoG:     unweighted DoG (ρ ≡ 1 everywhere) — standard DoG for comparison
+// rawDoG:     unweighted DoG (ρ ≡ 1 everywhere) standard DoG for comparison
 // rhoMap:     the per-pixel adaptive sensitivity ρ(x)
 // noisyInput: input after adaptive noise injection (or the original input if noiseScaleC === 0)
 ```
@@ -615,10 +616,10 @@ const { result, sharpened, rawDoG, rhoMap, noisyInput } = await adog.processDeta
 
 | Parameter | Default | Range | Description |
 |-----------|---------|-------|--------------|
-| `tau` | 0.99 | 0.97–1.0 | Minimum contrast sensitivity. ρ(x) is bounded within `[tau, 1]`.  Lower values allow brighter regions to still pick up some texture, higher values keep them cleaner. The paper restricts this range to avoid noisy artifacts. |
-| `s` | 2.0 | — | Steepness of the tone-dependent falloff used in both ρ(x) (Eq. 5) and the adaptive noise scale (Eq. 6). Larger values concentrate the density transition into darker tones, so midtones stay cleaner and only true shadows screentone heavily. |
+| `tau` | 0.99 | 0.97-1.0 | Minimum contrast sensitivity. ρ(x) is bounded within `[tau, 1]`.  Lower values allow brighter regions to still pick up some texture, higher values keep them cleaner. The paper restricts this range to avoid noisy artifacts. |
+| `s` | 2.0 |  | Steepness of the tone-dependent falloff used in both ρ(x) (Eq. 5) and the adaptive noise scale (Eq. 6). Larger values concentrate the density transition into darker tones, so midtones stay cleaner and only true shadows screentone heavily. |
 | `noiseScaleC` | 0.01 | 0 or positive | Strength of the adaptive noise injected before blurring (Eq. 6). Set to `0` to disable noise injection entirely.  the screentone effect from ρ(x) weighting alone is often enough; noise injection adds extra grain in shadow regions. |
-| `kernelSizeMultiplier` | 6 | — | Kernel size multiplier for the isotropic Gaussian blur, same meaning as XDoG's parameter of the same name. |
+| `kernelSizeMultiplier` | 6 | | Kernel size multiplier for the isotropic Gaussian blur, same meaning as XDoG's parameter of the same name. |
 
 ADoG also inherits `sigma`, `k`, `epsilon`, and `phi` from the core `DoGConfig` (see the main parameter table above), though its defaults differ from XDoG's; notably a much lower `epsilon` (0.05) and higher `phi` (200), tuned for hard binarization rather than soft tonal transitions.
 
@@ -638,7 +639,7 @@ HDoG runs three existing processors on the same input and combines their binariz
 
 1. **FDoG pass:** produces coherent, flow-aligned line art (the "ink" layer).
 2. **Primary ADoG pass** (scale `s`): produces screentone shading tuned to one density.
-3. **Secondary ADoG pass** (scale `s' = s * adogSecondaryScaleFactor`, default `4s`): produces a second, denser screentone layer that only shows up in the darkest regions — the paper found `s' = 4s` adds extra shading to shadows without touching the midtones the primary pass already handles.
+3. **Secondary ADoG pass** (scale `s' = s * adogSecondaryScaleFactor`, default `4s`): produces a second, denser screentone layer that only shows up in the darkest regions (the paper found `s' = 4s` adds extra shading to shadows without touching the midtones the primary pass already handles).
 4. **AND-combine:** all three binarized outputs are combined pixel-wise: a pixel only stays "on" (part of the final image) if all three passes agree. This is why the FDoG lines act as a mask: the screentone only appears where FDoG hasn't already drawn a hard edge, and both ADoG scales must agree for a pixel to screentone.
 
     ```typescript
@@ -708,12 +709,12 @@ Unlike XDoG/FDoG/ADoG, `HDoGConfig` is nested rather than a flat `DoGConfig`, si
 |-------|-------------|
 | `fdog` | `Partial<FDoGConfig>` passed straight through to the internal FDoG instance. |
 | `adog` | `Partial<ADoGConfig>` passed to the primary ADoG instance. |
-| `adogSecondaryScaleFactor` | Default `4`. The secondary ADoG pass reuses `adog`'s config but overrides `s` with `s * adogSecondaryScaleFactor` — this is the paper's `s' = 4s`. |
+| `adogSecondaryScaleFactor` | Default `4`. The secondary ADoG pass reuses `adog`'s config but overrides `s` with `s * adogSecondaryScaleFactor` (this is the paper's `s' = 4s`). |
 | `adogSecondary` | Optional partial override applied on top of the derived secondary config, for tweaking fields like `epsilon`/`phi` on just that pass. |
 
-Because the config is nested, HDoG doesn't support the same flat per-call `overrides` argument that XDoG/FDoG/ADoG expose on `process()` — there's no unambiguous way to map a flat override onto "the FDoG config, or the ADoG config, or the scale factor." Configure HDoG through its constructor; construct a new instance (or call `dispose()` on the old one first) if you need different settings.
+Because the config is nested, HDoG doesn't support the same flat per-call `overrides` argument that XDoG/FDoG/ADoG expose on `process()`. There's no unambiguous way to map a flat override onto the FDoG config, or the ADoG config, or the scale factor. Configure HDoG through its constructor; construct a new instance (or call `dispose()` on the old one first) if you need different settings.
 
-**Use when:** you want a single output that reads as a finished illustration — inked lines plus tonal shading — rather than choosing between line art (FDoG) or screentone (ADoG) alone.
+**Use when:** you want a single output that looks more like a finished illustration (inked lines plus tonal shading) rather than choosing between line art (FDoG) or screentone (ADoG) alone.
 
 
 ## Performance Considerations
@@ -759,10 +760,10 @@ try {
 }
 ```
 
-The one-shot convenience functions (`xdog()`, `fdog()`, `adog()`, `hdog()`) already call `dispose()` internally after processing, so they're safe to use without any extra cleanup — but each call pays the cost of allocating a fresh GPU context. For repeated processing (video frames, batch jobs, multiple images), construct and reuse a single instance instead, and dispose of it yourself once you're finished.
+The one-shot convenience functions (`xdog()`, `fdog()`, `adog()`, `hdog()`) already call `dispose()` internally after processing, so they're safe to use without any extra cleanup.  But each allocates a fresh GPU context. For repeated processing (video frames, batch jobs, multiple images), construct and reuse a single instance instead, and dispose of it yourself once you're finished.
 
 A few implementation notes worth knowing:
 
 - **`HDoG.dispose()`** disposes its internal `FDoG` and both `ADoG` instances for you.
 - **`FDoG.dispose()`** is currently a no-op: `FDoG.process()`/`processDetailed()` create their ETF and blur strategies fresh on each call and dispose of them internally before returning, so an `FDoG` instance doesn't hold persistent GPU state between calls the way `XDoG`/`ADoG` do. It's still safe (and future-proof) to call `dispose()` on an `FDoG` instance when you're done with it.
-- Calling `process()` on a disposed instance is undefined behavior — don't reuse an instance after calling `dispose()` on it. Construct a new one if you need to process more images.
+- Calling `process()` on a disposed instance is undefined behavior, so don't reuse an instance after calling `dispose()` on it. Construct a new one if you need to process more images.
