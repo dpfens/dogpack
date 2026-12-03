@@ -39,13 +39,54 @@ export interface ChannelImage {
 }
 
 /**
- * RGB image representation
+ * Color spaces a MultiChannelImage can be stored in. This describes what the
+ * channels *mean*, not whether transparency is present (see `alpha`).
+ *
+ * Native value ranges per space:
+ * - gray:       [v]       v in [0, 1]
+ * - rgb:        [r, g, b] sRGB (gamma-encoded), each in [0, 1]
+ * - linear-rgb: [r, g, b] linear light, each in [0, 1]
+ * - lab:        [L, a, b] CIE Lab (D65). L in [0, 100]; a, b roughly [-128, 127]
+ * - hsv / hsl:  [h, s, v|l] h in [0, 1) as a fraction of a turn; s, v|l in [0, 1].
+ *               Note h is circular: don't take plain gradients of it.
+ *
+ * Channels are stored in their native units; any normalization a consumer
+ * wants (e.g. Lab -> [0, 1] for ETF) is applied at the point of use.
  */
-export interface RGBImage {
-  data: Float32Array; // Interleaved RGB, length = width * height * 3
+export type ColorSpace = 'gray' | 'rgb' | 'linear-rgb' | 'lab' | 'hsv' | 'hsl';
+
+export const CHANNEL_COUNTS = {
+  gray: 1,
+  rgb: 3,
+  'linear-rgb': 3,
+  lab: 3,
+  hsv: 3,
+  hsl: 3,
+} as const satisfies Record<ColorSpace, number>;
+
+/**
+ * Color-space-agnostic planar image.
+ *
+ * Planar layout: `channels[c][y * width + x]`. Every plane has length
+ * `width * height` and `channels.length === CHANNEL_COUNTS[space]`. Each plane
+ * is a plain Float32Array, so `{ data: channels[c], width, height }` is a
+ * zero-copy ChannelImage (see channelView() in utils/image.ts).
+ *
+ * Alpha is deliberately not a color space: it is an optional extra plane in
+ * [0, 1] that colour conversions pass through untouched.
+ */
+export interface MultiChannelImage<S extends ColorSpace = ColorSpace> {
+  space: S;
   width: number;
   height: number;
+  channels: Float32Array[];
+  alpha?: Float32Array;
 }
+
+/** sRGB image, planar: channels = [r, g, b], each in [0, 1]. */
+export type RGBImage = MultiChannelImage<'rgb'>;
+/** CIE Lab image, planar, native units (L 0-100, a/b ~ +-128). */
+export type LabImage = MultiChannelImage<'lab'>;
 
 export type GradientAlignedBlurBackendConfig = Partial<GradientAlignedBlurConfig> & {
   flowField: FlowField;
@@ -77,10 +118,30 @@ export interface BackendIdentifiable {
   readonly backend: 'webgpu' | 'webgl' | 'cpu';
 }
 
-export interface EdgeAwareFilterCore<TParams> extends Disposable, BackendIdentifiable {
-  apply(input: ChannelImage, params: Partial<TParams>): Promise<ChannelImage>;
+/** Anything an edge-aware filter can consume and produce. */
+export type FilterImage = ChannelImage | MultiChannelImage;
+
+/** Add a config generic so Ctor config is typed instead of `any`. Default keeps existing users compiling. */
+export interface StrategyCtor<T, TConfig = any> {
+  new (config: TConfig): T;
+  isSupported(): Promise<boolean>;
+  getUnsupportedReason?(): string | undefined | Promise<string | undefined>;
 }
-export type EdgeAwareFilterCtor<TParams> = StrategyCtor<EdgeAwareFilterCore<TParams>>
+
+export interface EdgeAwareFilterCore<TParams, TImage extends FilterImage = ChannelImage>
+  extends Disposable, BackendIdentifiable {
+  apply(input: TImage, params: Partial<TParams>): Promise<TImage>;
+}
+
+export type EdgeAwareFilterCtor<TParams, TImage extends FilterImage = ChannelImage> =
+  StrategyCtor<EdgeAwareFilterCore<TParams, TImage>, Partial<TParams>>;
+
+/** Convenience aliases for the color case; S narrows which spaces a filter accepts. */
+export type MultiChannelFilterCore<TParams, S extends ColorSpace = ColorSpace> =
+  EdgeAwareFilterCore<TParams, MultiChannelImage<S>>;
+
+export type MultiChannelFilterCtor<TParams, S extends ColorSpace = ColorSpace> =
+  EdgeAwareFilterCtor<TParams, MultiChannelImage<S>>;
 
 /**
  * Abstract blur strategy interface

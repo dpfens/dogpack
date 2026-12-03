@@ -1,14 +1,11 @@
-/**
- * Shared machinery for "pick the best supported backend, fall back
- * gracefully if it fails later" filters.
- */
+import type { ChannelImage, EdgeAwareFilterCore, EdgeAwareFilterCtor, FilterImage } from '../interfaces/base.js';
 
-import type { ChannelImage, EdgeAwareFilterCore, EdgeAwareFilterCtor } from '../interfaces/base.js';
-
-export abstract class ResilientEdgeAwareFilter<TOptions> implements EdgeAwareFilterCore<TOptions> {
-  private readonly failedBackends = new Set<EdgeAwareFilterCtor<TOptions>>();
-  private instance: EdgeAwareFilterCore<TOptions>;
-  private currentCtor: EdgeAwareFilterCtor<TOptions>;
+export abstract class ResilientEdgeAwareFilter<TOptions, TImage extends FilterImage = ChannelImage>
+  implements EdgeAwareFilterCore<TOptions, TImage>
+{
+  private readonly failedBackends = new Set<EdgeAwareFilterCtor<TOptions, TImage>>();
+  private instance: EdgeAwareFilterCore<TOptions, TImage>;
+  private currentCtor: EdgeAwareFilterCtor<TOptions, TImage>;
 
   /**
    * Subclasses resolve their instance via `resolve()` *before* calling
@@ -16,8 +13,8 @@ export abstract class ResilientEdgeAwareFilter<TOptions> implements EdgeAwareFil
    * here. The constructor itself stays synchronous, as constructors must.
    */
   protected constructor(
-    private readonly candidates: readonly EdgeAwareFilterCtor<TOptions>[],
-    resolved: { instance: EdgeAwareFilterCore<TOptions>; ctor: EdgeAwareFilterCtor<TOptions> },
+    private readonly candidates: readonly EdgeAwareFilterCtor<TOptions, TImage>[],
+    resolved: { instance: EdgeAwareFilterCore<TOptions, TImage>; ctor: EdgeAwareFilterCtor<TOptions, TImage> },
     private readonly config: Partial<TOptions>
   ) {
     this.instance = resolved.instance;
@@ -29,10 +26,10 @@ export abstract class ResilientEdgeAwareFilter<TOptions> implements EdgeAwareFil
    * candidate reports supported but throws on construction anyway
    * (isSupported() lied), move on to the next.
    */
-  protected static async resolve<TOptions>(
-    candidates: readonly EdgeAwareFilterCtor<TOptions>[],
+  protected static async resolve<TOptions, TImage extends FilterImage = ChannelImage>(
+    candidates: readonly EdgeAwareFilterCtor<TOptions, TImage>[],
     config: Partial<TOptions>
-  ): Promise<{ instance: EdgeAwareFilterCore<TOptions>; ctor: EdgeAwareFilterCtor<TOptions> }> {
+  ): Promise<{ instance: EdgeAwareFilterCore<TOptions, TImage>; ctor: EdgeAwareFilterCtor<TOptions, TImage> }> {
     for (const Ctor of candidates) {
       if (await Ctor.isSupported()) {
         try {
@@ -53,7 +50,7 @@ export abstract class ResilientEdgeAwareFilter<TOptions> implements EdgeAwareFil
     this.instance.dispose();
   }
 
-  async apply(input: ChannelImage, options: Partial<TOptions>): Promise<ChannelImage> {
+  async apply(input: TImage, options: Partial<TOptions>): Promise<TImage> {
     let current = this.instance;
     while (true) {
       try {
@@ -68,7 +65,7 @@ export abstract class ResilientEdgeAwareFilter<TOptions> implements EdgeAwareFil
     }
   }
 
-  private async demoteAndFindNext(): Promise<EdgeAwareFilterCore<TOptions> | null> {
+  private async demoteAndFindNext(): Promise<EdgeAwareFilterCore<TOptions, TImage> | null> {
     this.failedBackends.add(this.currentCtor);
     this.instance.dispose();
     for (const Ctor of this.candidates) {

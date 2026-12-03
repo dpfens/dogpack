@@ -32,6 +32,7 @@ import type {
   GaussianConfig,
   QuantizerConfig,
   IsotropicBlurConfig,
+  FilterImage,
 } from '../interfaces/base.js';
 import { ResilientEdgeAwareFilter } from './resilient-filter.js';
 import {
@@ -71,10 +72,10 @@ export interface BackendOptions {
   forceCPU?: boolean;
 }
 
-function pickCandidates<TConfig>(
-  candidates: readonly EdgeAwareFilterCtor<TConfig>[],
+export function pickCandidates<TParams, TImage extends FilterImage = ChannelImage>(
+  candidates: readonly EdgeAwareFilterCtor<TParams, TImage>[],
   options?: BackendOptions
-): readonly EdgeAwareFilterCtor<TConfig>[] {
+): readonly EdgeAwareFilterCtor<TParams, TImage>[] {
   if (!options?.forceCPU) return candidates;
   return [candidates[candidates.length - 1]];
 }

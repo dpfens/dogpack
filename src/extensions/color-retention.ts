@@ -14,8 +14,7 @@
  * Based on Section 5.2 of the XDoG paper.
  */
 
-import type { ChannelImage } from '../interfaces/base.js';
-import type { RGBImage } from './base.js'
+import type { ChannelImage, RGBImage } from '../interfaces/base.js';
 
 // =============================================================================
 // Core Types
@@ -312,6 +311,14 @@ export class ColorRetentionStrategy {
     const { width, height } = stylized;
     const size = width * height;
     
+    if (originalColor.space !== 'rgb') {
+      throw new Error(
+        `ColorRetentionStrategy needs an 'rgb' image, got '${originalColor.space}'. ` +
+        `Use convertColorSpace(image, 'rgb') first.`
+      );
+    }
+    const [srcR, srcG, srcB] = originalColor.channels;
+    
     // Shared state for hooks
     const state = new Map<string, unknown>();
     
@@ -326,12 +333,17 @@ export class ColorRetentionStrategy {
     const postProcesses = this.buildPostProcessChain(cfg);
     
     // Create output
+    const [outR, outG, outB] = [
+      new Float32Array(size),
+      new Float32Array(size),
+      new Float32Array(size),
+    ];
     const output: RGBImage = {
-      r: new Float32Array(size),
-      g: new Float32Array(size),
-      b: new Float32Array(size),
+      space: 'rgb',
       width,
       height,
+      channels: [outR, outG, outB],
+      alpha: originalColor.alpha,
     };
     
     // Process each pixel
@@ -347,11 +359,7 @@ export class ColorRetentionStrategy {
         
         // Get initial values
         let mask = stylized.data[index];
-        let color: Color = [
-          originalColor.r[index],
-          originalColor.g[index],
-          originalColor.b[index],
-        ];
+        let color: Color = [srcR[index], srcG[index], srcB[index]];
         const origColor: Color = [...color];
         
         // Apply mask transforms
@@ -373,9 +381,9 @@ export class ColorRetentionStrategy {
         }
         
         // Write output
-        output.r[index] = clamp(result[0]);
-        output.g[index] = clamp(result[1]);
-        output.b[index] = clamp(result[2]);
+        outR[index] = clamp(result[0]);
+        outG[index] = clamp(result[1]);
+        outB[index] = clamp(result[2]);
       }
     }
     
@@ -431,7 +439,8 @@ export class ColorRetentionStrategy {
         const sx = clampInt(x + dx, 0, width - 1);
         const sy = clampInt(y + dy, 0, height - 1);
         const si = sy * width + sx;
-        return [originalColor.r[si], originalColor.g[si], originalColor.b[si]];
+        const [r, g, b] = originalColor.channels;
+        return [r[si], g[si], b[si]];
       },
       
       sampleMask: (dx: number, dy: number): number => {
@@ -1131,37 +1140,44 @@ function hsvToRgb(h: number, s: number, v: number): [number, number, number] {
 // Utility Functions for Image Conversion
 // =============================================================================
 
-export function imageDataToRGB(imageData: ImageData): RGBImage {
-  const { width, height } = imageData;
+/**
+ * Canvas ImageData (0-255, RGBA) -> planar sRGB image in [0, 1].
+ * Alpha is dropped unless `keepAlpha` is set.
+ */
+export function imageDataToRGB(imageData: ImageData, keepAlpha = false): RGBImage {
+  const { width, height, data } = imageData;
   const size = width * height;
   
-  const rgb: RGBImage = {
-    r: new Float32Array(size),
-    g: new Float32Array(size),
-    b: new Float32Array(size),
-    width,
-    height,
-  };
+  const r = new Float32Array(size);
+  const g = new Float32Array(size);
+  const b = new Float32Array(size);
+  const alpha = keepAlpha ? new Float32Array(size) : undefined;
   
   for (let i = 0; i < size; i++) {
-    rgb.r[i] = imageData.data[i * 4] / 255;
-    rgb.g[i] = imageData.data[i * 4 + 1] / 255;
-    rgb.b[i] = imageData.data[i * 4 + 2] / 255;
+    r[i] = data[i * 4] / 255;
+    g[i] = data[i * 4 + 1] / 255;
+    b[i] = data[i * 4 + 2] / 255;
+    if (alpha) alpha[i] = data[i * 4 + 3] / 255;
   }
   
-  return rgb;
+  return { space: 'rgb', width, height, channels: [r, g, b], alpha };
 }
 
+/**
+ * Planar sRGB image -> canvas ImageData. Uses the image's alpha plane when
+ * present, otherwise fully opaque.
+ */
 export function rgbToImageData(rgb: RGBImage): ImageData {
-  const { width, height } = rgb;
+  const { width, height, alpha } = rgb;
+  const [r, g, b] = rgb.channels;
   const imageData = new ImageData(width, height);
   const size = width * height;
   
   for (let i = 0; i < size; i++) {
-    imageData.data[i * 4] = Math.round(clamp(rgb.r[i]) * 255);
-    imageData.data[i * 4 + 1] = Math.round(clamp(rgb.g[i]) * 255);
-    imageData.data[i * 4 + 2] = Math.round(clamp(rgb.b[i]) * 255);
-    imageData.data[i * 4 + 3] = 255;
+    imageData.data[i * 4] = Math.round(clamp(r[i]) * 255);
+    imageData.data[i * 4 + 1] = Math.round(clamp(g[i]) * 255);
+    imageData.data[i * 4 + 2] = Math.round(clamp(b[i]) * 255);
+    imageData.data[i * 4 + 3] = alpha ? Math.round(clamp(alpha[i]) * 255) : 255;
   }
   
   return imageData;

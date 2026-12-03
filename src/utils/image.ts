@@ -1,4 +1,5 @@
-import type { ChannelImage, RGBImage } from '../interfaces/base.js';
+import type { ChannelImage, ColorSpace, MultiChannelImage, RGBImage } from '../interfaces/base.js';
+import { CHANNEL_COUNTS } from '../interfaces/base.js';
 
 /**
  * Create a new grayscale image with given dimensions
@@ -73,18 +74,88 @@ export function getIndex(width: number, x: number, y: number): number {
 }
 
 /**
+ * Create a zero-filled multi-channel image in the given color space
+ */
+export function createMultiChannelImage<S extends ColorSpace>(
+  space: S,
+  width: number,
+  height: number,
+  withAlpha = false
+): MultiChannelImage<S> {
+  const size = width * height;
+  const channels: Float32Array[] = [];
+  for (let c = 0; c < CHANNEL_COUNTS[space]; c++) channels.push(new Float32Array(size));
+  return {
+    space,
+    width,
+    height,
+    channels,
+    alpha: withAlpha ? new Float32Array(size) : undefined,
+  };
+}
+
+/**
+ * Deep-copy a multi-channel image
+ */
+export function cloneMultiChannelImage<S extends ColorSpace>(image: MultiChannelImage<S>): MultiChannelImage<S> {
+  return {
+    space: image.space,
+    width: image.width,
+    height: image.height,
+    channels: image.channels.map(c => new Float32Array(c)),
+    alpha: image.alpha ? new Float32Array(image.alpha) : undefined,
+  };
+}
+
+/**
+ * Zero-copy single-channel view: shares its buffer with `image.channels[c]`,
+ * so writes through the view are visible in the source (and vice versa).
+ */
+export function channelView(image: MultiChannelImage, c: number): ChannelImage {
+  const data = image.channels[c];
+  if (!data) throw new RangeError(`Channel ${c} out of range for '${image.space}' image`);
+  return { data, width: image.width, height: image.height };
+}
+
+/**
+ * Zero-copy views of every channel (not including alpha)
+ */
+export function channelViews(image: MultiChannelImage): ChannelImage[] {
+  return image.channels.map((_, c) => channelView(image, c));
+}
+
+/**
+ * Assemble a multi-channel image from independent ChannelImages. Planes are
+ * adopted, not copied. Validates channel count and dimensions.
+ */
+export function fromChannelImages<S extends ColorSpace>(
+  space: S,
+  channels: ChannelImage[],
+  alpha?: Float32Array
+): MultiChannelImage<S> {
+  if (channels.length !== CHANNEL_COUNTS[space]) {
+    throw new Error(`'${space}' needs ${CHANNEL_COUNTS[space]} channel(s), got ${channels.length}`);
+  }
+  const { width, height } = channels[0];
+  for (const ch of channels) {
+    if (ch.width !== width || ch.height !== height) {
+      throw new Error('All channels must share the same dimensions');
+    }
+  }
+  return { space, width, height, channels: channels.map(c => c.data), alpha };
+}
+
+/**
  * Convert RGB image to grayscale using luminance formula
  */
 export function rgbToGrayscale(rgb: RGBImage): ChannelImage {
   const gray = createChannelImage(rgb.width, rgb.height);
   const pixelCount = rgb.width * rgb.height;
+  const [rc, gc, bc] = rgb.channels;
   
   for (let i = 0; i < pixelCount; i++) {
-    const r = rgb.data[i * 3];
-    const g = rgb.data[i * 3 + 1];
-    const b = rgb.data[i * 3 + 2];
     // Standard luminance formula
-    gray.data[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+    gray.data[i] = 0.299 * rc[i] + 0.587 * gc[i] + 0.114 * bc[i];
   }
   
   return gray;
