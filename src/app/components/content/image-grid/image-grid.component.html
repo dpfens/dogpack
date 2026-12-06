@@ -9,14 +9,14 @@
       <img
         [src]="example.originalUrl"
         class="w-100 h-100 object-fit-cover image-grid-base"
-        loading="lazy"
+        decoding="async"
         alt=""
         aria-hidden="true"
       />
       <img
         [src]="example.finalUrl"
         class="w-100 h-100 object-fit-cover image-grid-reveal-final"
-        loading="lazy"
+        decoding="async"
         [style.--wipe-duration]="wipeDuration(i)"
         [style.--wipe-delay]="wipeDelay(i)"
         alt=""
