@@ -12,6 +12,7 @@ const projectInfo = {
   issues: packageJson.bugs.url,
   description: packageJson.description,
   keywords: packageJson.keywords,
+  license: packageJson.license,
 
   // custom fields
   displayName: packageJson.displayName || packageJson.name,

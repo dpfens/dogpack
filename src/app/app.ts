@@ -47,6 +47,9 @@ export class AppComponent implements OnInit {
 
   readonly repository = VERSION.repository;
   readonly version = VERSION.version;
+  /** SPDX license identifier from package.json (e.g. "Apache-2.0"). */
+  readonly license = VERSION.license;
+  readonly licenseUrl = `https://spdx.org/licenses/${encodeURIComponent(VERSION.license)}.html`;
   dateTimeFormatter = new Intl.DateTimeFormat(Intl.DateTimeFormat().resolvedOptions().locale, { dateStyle: 'short', timeStyle: 'short' });
   rawBuildDate = VERSION.buildDate;
   buildDate = this.dateTimeFormatter.format(new Date(VERSION.buildDate));

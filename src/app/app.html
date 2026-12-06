@@ -319,6 +319,14 @@
         <data [value]="version">{{ version }}</data>
       </dd>
     </div>
+    @if (license) {
+      <div class="d-flex">
+        <dt>License</dt>
+        <dd class="ms-1">
+          <a [href]="licenseUrl" target="_blank" rel="noopener">{{ license }}</a>
+        </dd>
+      </div>
+    }
     <div class="d-flex">
       <dt>Source</dt>
       <dd class="ms-1">
