@@ -4,7 +4,8 @@
       "module": "CommonJS",
       "moduleResolution": "node",
       "outDir": "./dist/cjs",
-      "verbatimModuleSyntax": false
+      "verbatimModuleSyntax": false,
+      "importHelpers": false
     },
     "include": ["src/**/*"]
   }
