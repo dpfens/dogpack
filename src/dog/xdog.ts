@@ -15,7 +15,7 @@ import {
 import { DoGProcessor } from '../processor.js';
 import { imageDataToLuminance, luminanceToImageData } from '../utils/index.js';
 import { IsotropicBlur } from '../blur/isotropic.js';
-import { DEFAULT_DOG_CONFIG, STYLE_PRESETS, type DoGConfig, type DoGImplementation, type DoGProcessingResult, type XDoGConfig } from '../interfaces/dog.js';
+import { DEFAULT_DOG_CONFIG, STYLE_PRESETS, type DoGConfig, type DoGImplementation, type DoGProcessingResult, type StylePresetName, type XDoGConfig, type XDoGPreset } from '../interfaces/dog.js';
 
 /**
  * XDoG (Extended Difference of Gaussians)
@@ -52,8 +52,10 @@ export class XDoG implements DoGImplementation {
   /**
    * Create XDoG with a preset style
    */
-  static withPreset(presetName: keyof typeof STYLE_PRESETS): XDoG {
-    return new XDoG(STYLE_PRESETS[presetName]);
+  static withPreset(preset: StylePresetName | XDoGPreset, overrides: XDoGPreset = {}): XDoG {
+    const base = typeof preset === 'string' ? STYLE_PRESETS[preset] : preset;
+    if (!base) throw new Error(`Unknown XDoG preset "${preset}"`);
+    return new XDoG({ ...base, ...overrides });
   }
 
   private async getProcessor(): Promise<DoGProcessor> {

@@ -45,7 +45,7 @@ export default [
     input: 'src/index.ts',
     output: {
       name: 'DogPack',
-      file: pkg.browser,
+      file: 'dist/bundle/index.umd.js',
       format: 'umd',
       sourcemap: true,
       exports: 'named',

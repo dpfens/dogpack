@@ -1,3 +1,4 @@
+/// <reference types="@webgpu/types" />
 /**
  * XDoG/FDoG Line Drawing Library
  * 

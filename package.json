@@ -4,6 +4,32 @@
   "description": "Fast, GPU-accelerated Difference-of-Gaussians (XDoG, FDoG, ADoG, HDoG) for line drawing and edge stylization, with WebGPU/WebGL2 acceleration and automatic CPU fallback.",
   "license": "Apache-2.0",
   "author": "Doug Fenstermacher",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dpfens/dogpack.git"
+  },
+  "homepage": "https://github.com/dpfens/dogpack#readme",
+  "bugs": {
+    "url": "https://github.com/dpfens/dogpack/issues"
+  },
+  "keywords": [
+    "difference-of-gaussians",
+    "dog",
+    "xdog",
+    "fdog",
+    "adog",
+    "hdog",
+    "line-drawing",
+    "edge-detection",
+    "image-stylization",
+    "non-photorealistic-rendering",
+    "screentone",
+    "halftone",
+    "image-processing",
+    "canvas",
+    "webgpu",
+    "webgl2"
+  ],
   "type": "module",
   "sideEffects": false,
   "main": "./dist/cjs/index.js",
@@ -11,7 +37,6 @@
   "types": "./dist/types/index.d.ts",
   "unpkg": "./dist/bundle/index.umd.min.js",
   "jsdelivr": "./dist/bundle/index.umd.min.js",
-  "browser": "./dist/bundle/index.umd.js",
   "exports": {
     ".": {
       "import": {
@@ -148,12 +173,14 @@
     "prepare": "npm run build",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
+  "dependencies": {
+    "@webgpu/types": "^0.1.71"
+  },
   "devDependencies": {
     "@rollup/plugin-commonjs": "^28.0.1",
     "@rollup/plugin-node-resolve": "^15.3.0",
     "@rollup/plugin-terser": "^0.4.4",
     "@rollup/plugin-typescript": "^12.1.1",
-    "@webgpu/types": "^0.1.71",
     "rimraf": "^6.0.1",
     "rollup": "^4.25.0",
     "rollup-plugin-dts": "^6.1.1",

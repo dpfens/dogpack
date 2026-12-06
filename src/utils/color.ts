@@ -294,3 +294,51 @@ export function hsvToRgb(h: number, s: number, v: number): Triple {
     default: return [v, p, q];
   }
 }
+
+
+/**
+ * Canvas ImageData (0-255, RGBA) -> planar sRGB image in [0, 1].
+ * Alpha is dropped unless `keepAlpha` is set.
+ */
+export function imageDataToRGB(imageData: ImageData, keepAlpha = false): RGBImage {
+  const { width, height, data } = imageData;
+  const size = width * height;
+  
+  const r = new Float32Array(size);
+  const g = new Float32Array(size);
+  const b = new Float32Array(size);
+  const alpha = keepAlpha ? new Float32Array(size) : undefined;
+  
+  for (let i = 0; i < size; i++) {
+    r[i] = data[i * 4] / 255;
+    g[i] = data[i * 4 + 1] / 255;
+    b[i] = data[i * 4 + 2] / 255;
+    if (alpha) alpha[i] = data[i * 4 + 3] / 255;
+  }
+  
+  return { space: 'rgb', width, height, channels: [r, g, b], alpha };
+}
+
+function clamp(value: number, min: number = 0, max: number = 1): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * Planar sRGB image -> canvas ImageData. Uses the image's alpha plane when
+ * present, otherwise fully opaque.
+ */
+export function rgbToImageData(rgb: RGBImage): ImageData {
+  const { width, height, alpha } = rgb;
+  const [r, g, b] = rgb.channels;
+  const imageData = new ImageData(width, height);
+  const size = width * height;
+  
+  for (let i = 0; i < size; i++) {
+    imageData.data[i * 4] = Math.round(clamp(r[i]) * 255);
+    imageData.data[i * 4 + 1] = Math.round(clamp(g[i]) * 255);
+    imageData.data[i * 4 + 2] = Math.round(clamp(b[i]) * 255);
+    imageData.data[i * 4 + 3] = alpha ? Math.round(clamp(alpha[i]) * 255) : 255;
+  }
+  
+  return imageData;
+}

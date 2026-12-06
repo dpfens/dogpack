@@ -33,7 +33,7 @@ export interface DoGConfig {
    * - p ≈ 100+: Extreme edge emphasis for woodcut style
    * 
    * Note: This replaces the original τ parameter. The relationship is:
-   * p = τ / (τ - 1), or equivalently τ = p / (p + 1)
+   * p = τ / (1 - τ), or equivalently τ = p / (p + 1)
    */
   p: number | ChannelImage; 
   
@@ -46,7 +46,7 @@ export interface DoGConfig {
   epsilon: number | ChannelImage;
   
   /** 
-   * Sharpness of the soft threshold / tanh steepness (default: 10)
+   * Sharpness of the soft threshold / tanh steepness (default: 100)
    * Controls the transition sharpness between black and white
    * - φ ≈ 0.01: Very soft transitions (pencil shading, pastel)
    * - φ ≈ 1-10: Moderate transitions
@@ -270,6 +270,20 @@ export interface HDoGConfig {
    */
   adogSecondary?: Partial<ADoGConfig>;
 }
+
+/**
+ * Preset types. A preset is just a partial config: any field it omits (for
+ * example `thresholdStrategy`) falls back to the processor's defaults. Use
+ * these to author your own presets with type-checking and autocomplete:
+ *
+ *   const mine = { sigma: 1.1, p: 45, phi: 60, epsilon: 0.7 } satisfies XDoGPreset;
+ *   new XDoG(mine);
+ *   XDoG.withPreset(mine, { p: 60 });
+ */
+export type XDoGPreset = Partial<XDoGConfig>;
+export type FDoGPreset = Partial<FDoGConfig>;
+export type ADoGPreset = Partial<ADoGConfig>;
+export type HDoGPreset = Partial<HDoGConfig>;
 
 export interface DoGProcessingResult {
   /** Final thresholded output */
@@ -534,7 +548,7 @@ export const DEFAULT_HDOG_CONFIG: HDoGConfig = {
 /**
  * Preset configurations for common styles from the paper
  */
-export const STYLE_PRESETS: Record<string, DoGConfig> = {
+export const STYLE_PRESETS = {
   /**
    * Pencil shading style (Figure 1b, Section 5.2)
    * High-frequency detail resembling graphite on paper
@@ -545,7 +559,7 @@ export const STYLE_PRESETS: Record<string, DoGConfig> = {
     p: 20,
     epsilon: 0.5,
     phi: 0.01,  // Very soft threshold for gradual tones
-  } as DoGConfig,
+  },
   
   /**
    * Pastel style (Figure 18b, Section 5.2)
@@ -557,7 +571,7 @@ export const STYLE_PRESETS: Record<string, DoGConfig> = {
     p: 40,
     epsilon: 1.0,  // High threshold (mostly white)
     phi: 0.01,
-  } as DoGConfig,
+  },
   
   /**
    * Charcoal style (Figure 18c, Section 5.2)
@@ -569,7 +583,7 @@ export const STYLE_PRESETS: Record<string, DoGConfig> = {
     p: 70,
     epsilon: 0.8,
     phi: 0.01,
-  } as DoGConfig,
+  },
   
   /**
    * Thresholding / line art (Section 4.1)
@@ -581,7 +595,7 @@ export const STYLE_PRESETS: Record<string, DoGConfig> = {
     p: 20,
     epsilon: 0.78,
     phi: 100,  // Very sharp threshold (near step function)
-  } as DoGConfig,
+  },
   
   /**
    * Woodcut style (Section 4.2, Figure 15)
@@ -593,13 +607,15 @@ export const STYLE_PRESETS: Record<string, DoGConfig> = {
     p: 120,    // Extreme edge emphasis
     epsilon: 0.73,
     phi: 100,  // Hard threshold
-  } as DoGConfig,
-} as const;
+  },
+} satisfies Record<string, XDoGPreset>;
+/** Names of the built-in XDoG presets, for `XDoG.withPreset()`. */
+export type StylePresetName = keyof typeof STYLE_PRESETS;
 
 /**
  * Preset FDoG configurations including flow parameters
  */
-export const FDOG_STYLE_PRESETS: Record<string, FDoGConfig> = {
+export const FDOG_STYLE_PRESETS = {
   /**
    * Standard FDoG for coherent line drawing (Figure 2g)
    */
@@ -608,8 +624,7 @@ export const FDOG_STYLE_PRESETS: Record<string, FDoGConfig> = {
     sigmaC: 2.28,
     sigmaM: 4.4,
     sigmaA: 1.0,
-  } as FDoGConfig,
-  
+  },
   /**
    * Pastel with flow (Figure 18b)
    */
@@ -618,7 +633,7 @@ export const FDOG_STYLE_PRESETS: Record<string, FDoGConfig> = {
     sigmaC: 0.1,   // Minimal structure tensor smoothing
     sigmaM: 20,    // Large flow smoothing for turbulence
     sigmaA: 7.2,
-  } as FDoGConfig,
+  },
   
   /**
    * Woodcut with aggressive flow (Figure 15)
@@ -628,8 +643,11 @@ export const FDOG_STYLE_PRESETS: Record<string, FDoGConfig> = {
     sigmaC: 5.84,
     sigmaM: 3.2,
     sigmaA: 0.75,
-  } as FDoGConfig,
-} as const;
+  },
+} satisfies Record<string, FDoGPreset>;
+
+/** Names of the built-in FDoG presets, for `FDoG.withPreset()`. */
+export type FDoGPresetName = keyof typeof FDOG_STYLE_PRESETS;
 
 /**
  * Preset ADoG configurations
@@ -637,13 +655,16 @@ export const FDOG_STYLE_PRESETS: Record<string, FDoGConfig> = {
  * above; add named presets here as you tune them, e.g. denser/lighter
  * screentone variants.)
  */
-export const ADOG_STYLE_PRESETS: Record<string, ADoGConfig> = {
+export const ADOG_STYLE_PRESETS = {
   standard: {
     ...DEFAULT_ADOG_CONFIG,
-  } as ADoGConfig,
-} as const;
+  },
+} satisfies Record<string, ADoGPreset>;
 
-export const HDOG_STYLE_PRESETS: Record<string, HDoGConfig> = {
+/** Names of the built-in ADoG presets. */
+export type ADoGPresetName = keyof typeof ADOG_STYLE_PRESETS;
+
+export const HDOG_STYLE_PRESETS = {
   /**
    * Paper defaults (Sec. 3.1–3.3): σc=1.0, k=1.6 (σs=1.6σc), σm=3.0,
    * σa≈1.0 (not explicitly stated as a default in the paper's FDoG
@@ -654,5 +675,8 @@ export const HDOG_STYLE_PRESETS: Record<string, HDoGConfig> = {
     fdog: DEFAULT_FDOG_CONFIG,
     adog: DEFAULT_ADOG_CONFIG,
     adogSecondaryScaleFactor: 4,
-  }
-} as const;
+  },
+} satisfies Record<string, HDoGPreset>;
+
+/** Names of the built-in HDoG presets. */
+export type HDoGPresetName = keyof typeof HDOG_STYLE_PRESETS;

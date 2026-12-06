@@ -11,7 +11,7 @@ import {
 import { ADoG } from './adog.js';
 import { FDoG } from './fdog.js';
 import { DEFAULT_ADOG_CONFIG, DEFAULT_HDOG_CONFIG, type DoGImplementation, type HDoGConfig, type HDoGProcessingResult } from '../interfaces/dog.js';
-import { createChannelImage } from '../utils/image.js';
+import { createChannelImage, imageDataToLuminance, luminanceToImageData } from '../utils/image.js';
 
 
 export class HDoG implements DoGImplementation {
@@ -83,6 +83,15 @@ export class HDoG implements DoGImplementation {
       adogPrimaryResult: adog1Detailed.result,
       adogSecondaryResult: adog2Detailed.result,
     };
+  }
+
+  /**
+   * Convenience method to process ImageData directly (e.g., from a canvas)
+   */
+  async processGrayscaleImageData(input: ImageData): Promise<ImageData> {
+    const grayscale = imageDataToLuminance(input);
+    const result = await this.process(grayscale);
+    return luminanceToImageData(result);
   }
 }
 

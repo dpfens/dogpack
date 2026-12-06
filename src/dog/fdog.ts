@@ -25,6 +25,8 @@ import {
   resolveConfidenceWeighting,
   type DoGImplementation,
   type FDoGConfig,
+  type FDoGPreset,
+  type FDoGPresetName,
 } from '../interfaces/dog.js';
 
 /**
@@ -58,12 +60,11 @@ export class FDoG implements DoGImplementation {
 
   dispose(): void {
   }
-  
-  /**
-   * Create FDoG with a preset style
-   */
-  static withPreset(presetName: keyof typeof FDOG_STYLE_PRESETS): FDoG {
-    return new FDoG(FDOG_STYLE_PRESETS[presetName]);
+
+  static withPreset(preset: FDoGPresetName | FDoGPreset, overrides: FDoGPreset = {}): FDoG {
+    const base = typeof preset === 'string' ? FDOG_STYLE_PRESETS[preset] : preset;
+    if (!base) throw new Error(`Unknown XDoG preset "${preset}"`);
+    return new FDoG({ ...base, ...overrides });
   }
   
   /**
