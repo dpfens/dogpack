@@ -1,0 +1,132 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+  id-token: write   # required for npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24"   # ships npm >= 11.5.1, required for trusted publishing (OIDC)
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false   # never cache in release builds
+
+      # NOTE: "prepare" runs `npm run build`, so `npm ci` already builds once.
+      # The explicit build below is kept so a build failure is clearly attributed
+      # to its own step; remove it if you want to save the ~duplicate build time.
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Verify license files are present
+        run: |
+          test -f LICENSE || { echo "LICENSE is missing"; exit 1; }
+          test -f NOTICE  || { echo "NOTICE is missing"; exit 1; }
+
+      - name: Verify package version matches tag
+        run: |
+          PKG_VERSION="v$(node -p "require('./package.json').version")"
+          TAG_VERSION="${GITHUB_REF_NAME}"
+          if [ "$PKG_VERSION" != "$TAG_VERSION" ]; then
+            echo "package.json version ($PKG_VERSION) does not match tag ($TAG_VERSION)"
+            exit 1
+          fi
+
+      - name: Smoke test packed tarball
+        run: |
+          set -euo pipefail
+
+          # Pack exactly what would be published
+          TARBALL_NAME="$(npm pack --silent --pack-destination "$RUNNER_TEMP" | tail -n1)"
+          TARBALL="$RUNNER_TEMP/$TARBALL_NAME"
+          echo "Packed $TARBALL"
+
+          # Type/exports correctness (node10 is skipped: it ignores subpath exports)
+          npx --yes @arethetypeswrong/cli@0.18.5 "$TARBALL" --profile node16
+
+          # Install into a clean project and import it the way consumers will
+          SMOKE_DIR="$(mktemp -d)"
+          cd "$SMOKE_DIR"
+          npm init -y > /dev/null
+          npm pkg set type=module
+          npm install "$TARBALL"
+
+          # ESM import: root + every subpath export
+          node --input-type=module -e "
+            const subpaths = ['', '/dog', '/blur', '/etf', '/extensions', '/filters', '/preprocess', '/threshold', '/utils'];
+            for (const sp of subpaths) {
+              const mod = await import('dogpack' + sp);
+              if (Object.keys(mod).length === 0) { throw new Error('ESM import of dogpack' + sp + ' has no exports'); }
+              console.log('ESM ok:', 'dogpack' + sp, Object.keys(mod).length, 'exports');
+            }
+          "
+
+          # CommonJS require: root + every subpath export
+          node -e "
+            const subpaths = ['', '/dog', '/blur', '/etf', '/extensions', '/filters', '/preprocess', '/threshold', '/utils'];
+            for (const sp of subpaths) {
+              const mod = require('dogpack' + sp);
+              if (Object.keys(mod).length === 0) { throw new Error('CJS require of dogpack' + sp + ' has no exports'); }
+              console.log('CJS ok:', 'dogpack' + sp, Object.keys(mod).length, 'exports');
+            }
+          "
+
+          # UMD bundle (unpkg/jsdelivr entry) evaluates and exposes the DogPack global.
+          # Run in a bare vm context: the file sits in a type=module package, so
+          # require() would misread it as ESM, and a browser-like global is what it targets.
+          node -e "
+            const vm = require('vm'), fs = require('fs'), path = require('path');
+            const root = path.dirname(require.resolve('dogpack/package.json'));
+            const pkg = require('dogpack/package.json');
+            const code = fs.readFileSync(path.join(root, pkg.unpkg), 'utf8');
+            const sandbox = {};
+            sandbox.self = sandbox.window = sandbox.globalThis = sandbox;
+            vm.createContext(sandbox);
+            vm.runInContext(code, sandbox);
+            if (!sandbox.DogPack || Object.keys(sandbox.DogPack).length === 0) {
+              throw new Error('UMD bundle did not expose DogPack global');
+            }
+            console.log('UMD ok:', Object.keys(sandbox.DogPack).length, 'exports');
+          "
+
+          # Subpath package.json and shipped files resolve
+          node -e "
+            require.resolve('dogpack/package.json');
+            const fs = require('fs'), path = require('path');
+            const root = path.dirname(require.resolve('dogpack/package.json'));
+            const files = [
+              'dist/esm/index.js',
+              'dist/cjs/index.js',
+              'dist/cjs/package.json',        // written by scripts/mark-cjs.mjs
+              'dist/types/index.d.ts',
+              'dist/cjs/index.d.ts',
+              'dist/bundle/index.umd.min.js',
+              'dist/bundle/index.umd.js',
+              'dist/bundle/index.mjs',
+              'dist/bundle/index.cjs',
+              'dist/bundle/index.d.ts',
+            ];
+            for (const f of files) {
+              if (!fs.existsSync(path.join(root, f))) { throw new Error('Missing ' + f); }
+            }
+            console.log('Shipped files ok');
+          "
+
+      # Auth is via GitHub OIDC (trusted publisher configured on npmjs.com for
+      # dpfens/dogpack + publish.yml). No NPM_TOKEN secret needed.
+      - name: Publish to npm
+        run: npm publish --provenance --access public
