@@ -8,7 +8,7 @@ import {
   HDogConfigParamType,
   ParamRange,
 } from 'dogpack/dog';
-import { ChannelImage } from 'dogpack';
+import { ChannelImage, HDoGPresetName } from 'dogpack';
 import { FDogComponent } from '../fdog/fdog';
 import { ADogComponent } from '../adog/adog';
 import { ParamSliderComponent } from '../../ui/param-slider-component/param-slider-component';
@@ -54,7 +54,7 @@ export class HDogComponent implements DogModelProvider<HDogConfig> {
   );
 
   // Presets are plain param bags -- see HDogPresetConfig in models/dog.ts.
-  readonly presetNames = Object.keys(HDOG_STYLE_PRESETS);
+  readonly presetNames = Object.keys(HDOG_STYLE_PRESETS) as HDoGPresetName[];
   readonly selectedPreset = signal<HDogPresetConfig | null>(null);
 
   readonly fdogPreset = computed(() => this.selectedPreset()?.fdog ?? null);
@@ -110,7 +110,7 @@ export class HDogComponent implements DogModelProvider<HDogConfig> {
     }
   }
 
-  selectPreset(name: string): void {
+  selectPreset(name: HDoGPresetName): void {
     const preset = HDOG_STYLE_PRESETS[name];
     this.selectedPreset.set(preset ? presetFromLibrary<HDogPresetConfig>(preset) : null);
     if (name) this.analytics.trackDogPresetSelected('xdog', name);

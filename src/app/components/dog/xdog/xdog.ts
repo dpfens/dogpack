@@ -8,6 +8,7 @@ import { DogPreviewableComponent } from '../base';
 import { DogFocusLabel } from '../../../services/dog/dog-service';
 import { XDOG_EXTRA_PARAM_HINTS, BLUR_STRATEGY_HINTS, withRange } from '../../content/pipeline-help-content';
 import { presetFromLibrary } from '../../../utilities/dog';
+import { StylePresetName } from 'dogpack';
 
 type BlurType = 'Isotropic';
 
@@ -33,7 +34,7 @@ export class XDogComponent extends DogPreviewableComponent<XDogConfig> {
   readonly paramRanges: Record<DogConfigParamType | XDogConfigParamType, ParamRange> = XDOG_PARAM_RANGES;
 
   readonly config = model<XDogConfig>({} as XDogConfig);
-  readonly presetNames = Object.keys(STYLE_PRESETS);
+  readonly presetNames = Object.keys(STYLE_PRESETS) as StylePresetName[];
   readonly selectedPreset = signal<XDogPreset | null>(null);
   preset = input<XDogPreset | null>(null);
 
@@ -94,7 +95,7 @@ export class XDogComponent extends DogPreviewableComponent<XDogConfig> {
     this.config.set(xdogConfig);
   }
 
-  selectPreset(name: string): void {
+  selectPreset(name: StylePresetName): void {
     const preset = STYLE_PRESETS[name];
     this.selectedPreset.set(preset ? presetFromLibrary<XDogPreset>(preset) : null);
     if (name) this.analytics.trackDogPresetSelected('xdog', name);

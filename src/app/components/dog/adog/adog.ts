@@ -6,7 +6,7 @@ import {
   ADogConfigParamType,
   ParamRange,
   ADOG_STYLE_PRESETS,
-  ADoG,
+  ADoG
 } from 'dogpack/dog';
 import { DogComponent } from '../dog/dog';
 import { ParamSliderComponent } from '../../ui/param-slider-component/param-slider-component';
@@ -16,7 +16,7 @@ import { DogFocusLabel } from '../../../services/dog/dog-service';
 import { ADOG_EXTRA_PARAM_HINTS, withRange } from '../../content/pipeline-help-content';
 import { presetFromLibrary } from '../../../utilities/dog';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { ChannelImage, LocalBaselineOptions } from 'dogpack';
+import { ADoGPresetName, ChannelImage, LocalBaselineOptions } from 'dogpack';
 import { parameterEstimation } from 'dogpack/preprocess';
 
 type ThresholdType = 'Soft' | 'Hard';
@@ -80,7 +80,7 @@ export class ADogComponent extends DogPreviewableComponent<ADogConfig> {
   ];
 
   // Presets are plain numeric param bags -- see ADogPreset in models/dog.ts.
-  readonly presetNames = Object.keys(ADOG_STYLE_PRESETS);
+  readonly presetNames = Object.keys(ADOG_STYLE_PRESETS) as ADoGPresetName[];
   readonly selectedPreset = signal<ADogPreset | null>(null);
   preset = input<ADogPreset | null>(null);
   private effectivePreset = computed(() => this.preset() ?? this.selectedPreset());
@@ -118,7 +118,7 @@ export class ADogComponent extends DogPreviewableComponent<ADogConfig> {
     return withRange(ADOG_EXTRA_PARAM_HINTS[key].hint, this.paramRanges[key]);
   }
 
-  selectPreset(name: string): void {
+  selectPreset(name: ADoGPresetName): void {
     const preset = ADOG_STYLE_PRESETS[name];
     this.selectedPreset.set(preset ? presetFromLibrary<ADogPreset>(preset) : null);
     if (name) this.analytics.trackDogPresetSelected('adog', name);

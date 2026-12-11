@@ -1,7 +1,7 @@
 {
   "name": "dogpack-ui",
   "displayName": "DoG Studio",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "license": "Apache-2.0",
   "author": "Doug Fenstermacher",
   "repository": {
@@ -40,7 +40,7 @@
     "@angular/ssr": "^22.1.2",
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.8",
-    "dogpack": "github:dpfens/dogpack#v0.1.9",
+    "dogpack": "github:dpfens/dogpack#v0.1.19",
     "express": "^5.1.0",
     "mediabunny": "^1.52.1",
     "rxjs": "~7.8.0",

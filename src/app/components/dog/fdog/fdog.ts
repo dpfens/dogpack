@@ -17,6 +17,7 @@ import { DogPreviewableComponent } from '../base';
 import { DogFocusLabel } from '../../../services/dog/dog-service';
 import { FDOG_EXTRA_PARAM_HINTS, withRange } from '../../content/pipeline-help-content';
 import { presetFromLibrary } from '../../../utilities/dog';
+import { FDoGPresetName } from 'dogpack';
 
 @Component({
   selector: 'fdog',
@@ -90,7 +91,7 @@ export class FDogComponent extends DogPreviewableComponent<FDogConfig> {
 
   // Selected preset drives both the DoG params (via <dog [preset]>) and the
   // FDoG extras (via the effect below). null = "Custom".
-  readonly presetNames = Object.keys(FDOG_STYLE_PRESETS);
+  readonly presetNames = Object.keys(FDOG_STYLE_PRESETS) as FDoGPresetName[];
   readonly selectedPreset = signal<FDogPreset | null>(null);
   preset = input<FDogPreset | null>(null);
   private effectivePreset = computed(() => this.preset() ?? this.selectedPreset());
@@ -177,7 +178,7 @@ export class FDogComponent extends DogPreviewableComponent<FDogConfig> {
     return withRange(FDOG_EXTRA_PARAM_HINTS[key].hint, this.paramRanges[key]);
   }
 
-  selectPreset(name: string): void {
+  selectPreset(name: FDoGPresetName): void {
     const preset = FDOG_STYLE_PRESETS[name];
     this.selectedPreset.set(preset ? presetFromLibrary<FDogPreset>(preset) : null);
     if (name) this.analytics.trackDogPresetSelected('fdog', name);
