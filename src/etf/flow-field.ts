@@ -58,6 +58,25 @@ export class TangentFlowField implements FlowField {
     return this.tangents.slice();
   }
 
+  /**
+   * Interleaved [tx, ty, anisotropy, magnitude] per pixel, ready for an
+   * RGBA32F texture or a vec4<f32> storage buffer. Missing
+   * anisotropy/magnitude read as 0, same as the per-pixel getters.
+   */
+  packRGBA(): Float32Array<ArrayBuffer> {
+    const n = this.width * this.height;
+    const out = new Float32Array(n * 4);
+    const { tangents, anisotropy, magnitude } = this;
+    for (let i = 0; i < n; i++) {
+      const o = i * 4;
+      out[o] = tangents[i * 2];
+      out[o + 1] = tangents[i * 2 + 1];
+      out[o + 2] = anisotropy ? anisotropy[i] : 0;
+      out[o + 3] = magnitude ? magnitude[i] : 0;
+    }
+    return out;
+  }
+
   private clampedIndex(x: number, y: number): number {
     const clampedX = Math.max(0, Math.min(this.width - 1, Math.round(x)));
     const clampedY = Math.max(0, Math.min(this.height - 1, Math.round(y)));

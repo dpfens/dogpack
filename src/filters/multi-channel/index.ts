@@ -1,3 +1,6 @@
+export { AnisotropicKuwaharaFilter } from './anisotropic-kuwahara/index.js'
+export type { AnisotropicKuwaharaApplyOptions, AnisotropicKuwaharaConfig, AnisotropicKuwaharaCreateConfig } from './anisotropic-kuwahara/index.js'
+
 export { BilateralFilter } from './bilateral/index.js'
 export type { BilateralColorSpace, BilateralImage, MultiChannelBilateralConfig } from './bilateral/index.js'
 

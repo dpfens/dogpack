@@ -50,7 +50,14 @@ export abstract class ResilientEdgeAwareFilter<TOptions, TImage extends FilterIm
     this.instance.dispose();
   }
 
+  /**
+   * Runs the current backend with the create()-time config merged under the
+   * per-call options (per-call wins). Backends only ever see the `params`
+   * argument of apply(), so without this merge the config passed to
+   * create() was silently ignored.
+   */
   async apply(input: TImage, options: Partial<TOptions>): Promise<TImage> {
+    options = { ...this.config, ...options };
     let current = this.instance;
     while (true) {
       try {

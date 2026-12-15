@@ -158,36 +158,6 @@ export interface BlurStrategy extends Disposable, BackendIdentifiable {
 }
 
 /**
- * Generic static (constructor) interface shared by every strategy family
- * in this file (blur, preprocessing, ETF, ...).
- *
- * This is deliberately a separate interface from the instance interface
- * (`T`) rather than statics bolted onto it: `implements` only constrains
- * instance shape, not the statics on a class object, so runtime-
- * availability checks have to live on their own constructor-shaped
- * interface and get asserted with `satisfies` instead.
- */
-export interface StrategyCtor<T> {
-  new (config: any): T;
-
-  /**
-   * Check if this backend is supported in the current environment. Async
-   * because GPU support checks (requestAdapter(), WebGL context creation)
-   * are inherently async.
-   * @returns true if the backend can be used, false otherwise
-   */
-  isSupported(): Promise<boolean>;
-
-  /**
-   * Get a human-readable reason if the backend is not supported. May be
-   * asynchronous: cheap synchronous API-surface checks can't confirm a GPU
-   * adapter is actually obtainable — that requires an async request.
-   * @returns undefined if supported, or a string explaining why it's not
-   */
-  getUnsupportedReason?(): string | undefined | Promise<string | undefined>;
-}
-
-/**
  * Static (constructor) interface for blur strategy classes.
  */
 export type BlurStrategyCtor = StrategyCtor<BlurStrategy>;
@@ -285,6 +255,8 @@ export interface FlowField {
    * texture noise where local gradients disagree).
    */
   getAnisotropy(x: number, y: number): number;
+
+  packRGBA(): Float32Array<ArrayBuffer>
 
   readonly width: number;
   readonly height: number;
