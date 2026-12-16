@@ -36,4 +36,6 @@ export type { NaturalMediaConfig, NaturalMediaStyle } from './natural-media.js';
 export * as multiScale from './multi-scale.js';
 export type { BlendContext, BlendFunction, BuiltinBlendMode, MultiScaleConfig, MultiScaleLayer } from './multi-scale.js';
 
+export * as painting from './painting/index.js';
+
 export {imageDataToRGB, rgbToImageData, grayscaleToRGB} from './utils.js';
