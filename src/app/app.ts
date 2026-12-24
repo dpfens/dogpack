@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, inject, OnInit, signal, SimpleChanges, ViewChild } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { Meta, Title } from '@angular/platform-browser';
 
@@ -126,16 +126,45 @@ export class AppComponent implements OnInit {
     const webApplication = {
       '@context': 'https://schema.org',
       '@type': 'WebApplication',
+      '@id': `${APP_URL}#app`,
       name: 'DoG Studio',
       url: APP_URL,
       description: APP_DESCRIPTION,
       applicationCategory: 'DesignApplication',
       operatingSystem: 'Any (runs in browser)',
-      offers: {
-        '@type': 'Offer',
-        price: '0',
-        priceCurrency: 'USD',
+      browserRequirements: 'Requires JavaScript. WebGPU recommended for speed.',
+      softwareVersion: VERSION.version,
+      dateModified: new Date(VERSION.buildDate).toISOString(),
+      license: this.licenseUrl,
+      isAccessibleForFree: true,
+      image: `${APP_URL}assets/images/dog/fdog.png`,
+      author: {
+        '@type': 'Person',
+        name: 'Doug Fenstermacher',
+        url: 'https://dougfenstermacher.com/',
       },
+      sameAs: 'https://github.com/dpfens/dogpack',
+      featureList: [
+        // What you can make
+        'Turn photos into line art and pen-and-ink style illustrations',
+        'Create manga and comic screentone shading',
+        'Make coloring book pages from photos',
+        'Make sketch and underpainting guides for drawing and painting',
+        'Map shadows and values as a painting reference',
+
+        // How you control it
+        'Adjust line detail, contrast and shading density',
+        'Clean up noisy photos with ready-made presets',
+        'Combine lines and shading using layers and blend modes',
+        'Export line and shading layers for Procreate, Photoshop or Clip Studio',
+
+        // What it works with
+        'Works with PNG, JPG and WebP images and MP4 and MOV video',
+        'Free, no account',
+        'photos/videos stay on your device and are never uploaded',
+        'No generative AI: the same image and settings give the same result',
+      ],
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     };
 
     const faqPage = {
@@ -153,15 +182,19 @@ export class AppComponent implements OnInit {
       ),
     };
 
-    this.appendJsonLd(webApplication);
-    this.appendJsonLd(faqPage);
+    this.upsertJsonLd('ld-web-application', webApplication);
+    this.upsertJsonLd('ld-faq-page', faqPage);
   }
 
-  private appendJsonLd(data: unknown): void {
-    const script = this.document.createElement('script');
-    script.type = 'application/ld+json';
+  private upsertJsonLd(id: string, data: unknown): void {
+    let script = this.document.getElementById(id) as HTMLScriptElement | null;
+    if (!script) {
+      script = this.document.createElement('script');
+      script.id = id;
+      script.type = 'application/ld+json';
+      this.document.head.appendChild(script);
+    }
     script.text = JSON.stringify(data);
-    this.document.head.appendChild(script);
   }
 
   /** FAQ answers are rendered via innerHTML in the template, so strip any markup before use in JSON-LD. */
@@ -211,7 +244,7 @@ export class AppComponent implements OnInit {
       items: [
         {
           "question": "Is this AI?",
-          "answer":  "No, this is not AI. There's no model and no training data. XDoG-family filters are a well-established edge-detection technique. Edges produce a strong signal because the two blurs diverge there; flat regions produce almost nothing because they stay close together. FDoG, ADoG, and HDoG are modern refinements published as recently as the 2021, adding flow-aligned smoothing, tone sensitivity, screentone, and layered combination to fix the exact weaknesses plain edge detection has. Everything still runs deterministically in your browser so the same input with the samep parameters always produces the same output."
+          "answer":  "No. There's no model and no training data. The app blurs your image twice by different amounts and compares the two. Where they differ, there's an edge; where they match, the area is flat. The same image with the same settings always gives the same result, and everything runs in your browser."
         }
       ]
     },
@@ -220,7 +253,7 @@ export class AppComponent implements OnInit {
       "items": [
         {
           "question": "What's the difference between XDoG, FDoG, ADoG, and HDoG?",
-          "answer": "XDoG finds edges by subtracting two Gaussian blurs and thresholding the result.  It's fast, but only renders lines. FDoG does the same thing, but first computes an \"edge tangent flow\" (the dominant direction of nearby edges) and blurs along that flow instead of uniformly, so lines stay smooth and connected instead of fragmenting in textured/noisy areas. ADoG uses the same Gaussian-subtraction idea but makes its sensitivity to contrast vary with local brightness, so it produces denser dot-like clusters in dark areas and sparser ones in light areas.  ADoG extracts tone instead of lines. HDoG runs FDoG and ADoG separately and keeps a pixel only if both mark it as ink, combining clean structure with shading in one image."
+          "answer": "XDoG is the fast, basic option for drawing lines. FDoG follows the direction of edges, so lines come out smoother and more connected, especially in noisy or textured areas. ADoG creates shading instead of lines, with denser dots in darker areas. HDoG combines FDoG lines with ADoG shading in one image."
         },
         {
           "question": "Which one should I use for a portrait vs. a landscape?",
@@ -228,7 +261,7 @@ export class AppComponent implements OnInit {
         },
         {
           "question": "My image looks noisy or grainy.  Which algorithm handles that best?",
-          "answer": "FDoG specifically exists to fix this: by smoothing along the estimated edge direction rather than isotropically, it suppresses the \"fluctuating positive/negative response\" that appears in noisy image regions, which is what causes ragged lines in plain XDoG."
+          "answer": "First, I would use heavier preprocessing, as that smooths out unwanted details. If you want the produce image to have a flow to it, try FDoG. It smooths along the direction of each edge, which reduces the ragged, broken lines that plain XDoG can produce in grainy areas."
         },
         {
           "question": "Can I combine multiple algorithms on the same image?",
@@ -241,11 +274,11 @@ export class AppComponent implements OnInit {
       "items": [
         {
           "question": "Why does my HDoG output look thin in the darkest shadows even with high density settings?",
-          "answer": "Larger primitives naturally need more spacing between them, which caps how dark a region can look purely from size. HDoG's answer is a second ADoG pass at a larger scale, run only to fill in the darkest areas without disturbing lighter ones. That second pass's scale is controlled by adogSecondaryScaleFactor (default 4, meaning the secondary pass uses 4x the primary pass's s value). If shadows still look too sparse, try increasing it."
+          "answer": "HDoG's dots need space between them, which limits how dark an area can look. To help, HDoG adds a second shading pass for the darkest areas. Deep shadow focus (default 4) controls how tightly that pass sticks to them: higher keeps it to the very darkest spots, lower spreads it further. If shadows still look sparse, try lowering it."
         },
         {
-          "question": "Why does phi/epsilon barely seem to do anything at some settings?",
-          "answer": "The threshold is a smooth tanh curve, not a hard cutoff, so at low phi values, changes to epsilon shift the transition gradually rather than producing a visible line."
+          "question": "Why do Edge hardness and Ink amount sometimes seem to do very little?",
+          "answer": "When Edge hardness is low, white fades into black very gradually, so changing Ink amount shifts the shading only slightly. Raise Edge hardness to see a clearer difference."
         }
       ]
     },
@@ -254,7 +287,7 @@ export class AppComponent implements OnInit {
       "items": [
         {
           "question": "Do I need to preprocess my image first?",
-          "answer": "Not required, but it often improves results.  DoG-based filters are sensitive to noise, and cleaning that up before the DoG pass tends to give cleaner lines/tone than trying to compensate with sigma/phi alone. This is a general property of DoG-style edge detection."
+          "answer": "Not required, but it often improves results.  DoG-based filters are sensitive to noise, and cleaning that up before the DoG pass tends to give cleaner lines/tone than trying to fix it with Line thickness or Edge hardness alone."
         },
         {
           "question": "What's the difference between the preprocessing presets (light/standard/heavy/artistic/nature)?",

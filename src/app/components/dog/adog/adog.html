@@ -1,6 +1,5 @@
-
 <div class="d-flex align-items-center justify-content-between">
-  <span class="ff-display mb-3">ADoG</span>
+  <span class="ff-display mb-3">Shading (ADoG)</span>
   <button type="button" class="btn btn-primary btn-sm" [disabled]="previewPending()" (click)="runPreview()">
     @if (previewPending()) {
       <i class="btl bt-gear bt-spin bt-lg me-1" role="status"></i>
@@ -29,7 +28,7 @@
     (configChange)="onConfig($event)" />
 
   <div class="mb-3">
-    <label class="form-label">τ (minimum contrast sensitivity)</label>
+    <label class="form-label" title="Tau">Dots in light areas</label>
     <param-slider
       [sliderMin]="paramRanges.tau.recommendedMin"
       [sliderMax]="paramRanges.tau.recommendedMax"
@@ -41,7 +40,7 @@
   </div>
 
   <div class="mb-3">
-    <label class="form-label">s (tone falloff steepness)</label>
+    <label class="form-label" title="s">Keep shading to shadows</label>
     <param-slider
       [sliderMin]="paramRanges.s.recommendedMin"
       [sliderMax]="paramRanges.s.recommendedMax"
@@ -53,7 +52,7 @@
   </div>
 
   <div class="mb-3">
-    <label class="form-label">c (adaptive noise scale)</label>
+    <label class="form-label" title="c">Shadow grain</label>
     <param-slider
       [sliderMin]="paramRanges.noiseScaleC.recommendedMin"
       [sliderMax]="paramRanges.noiseScaleC.recommendedMax"
@@ -65,7 +64,7 @@
   </div>
 
   <div class="mb-3">
-    <label class="form-label">Kernel size multiplier</label>
+    <label class="form-label" title="Kernel size multiplier">Blur accuracy</label>
     <param-slider
       [sliderMin]="paramRanges.kernelSizeMultiplier.recommendedMin"
       [sliderMax]="paramRanges.kernelSizeMultiplier.recommendedMax"

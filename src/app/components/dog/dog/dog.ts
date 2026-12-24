@@ -96,9 +96,7 @@ export class DogComponent {
   /** contrastMargin isn't a ranges()-backed param (no ParamRange for it), so
    * like hysteresisHint() it gets a static lookup instead of hint(). */
   private readonly CONTRAST_MARGIN_HINT =
-    'Suppresses fine texture and noise while leaving strong edges alone, by scaling the required ' +
-    'deviation from the local baseline to local contrast instead of a flat margin. 0 disables it ' +
-    '(plain local-baseline epsilon); try 0.25-1.5 to start.';
+    'Higher values remove more fine texture and noise while keeping bold edges. 0 turns this off; try 0.25 to 1.5.';
 
   contrastMarginHint(): string {
     return this.CONTRAST_MARGIN_HINT;
@@ -106,8 +104,7 @@ export class DogComponent {
 
   /** Same rationale as contrastMarginHint(): no ParamRange backs this control. */
   private readonly P_SMOOTHING_SIGMA_HINT =
-    'Blurs the raw gradient magnitude before normalizing, so p tracks real edge structure instead ' +
-    'of single-pixel noise. 0 disables smoothing and uses the raw magnitude.';
+    'Higher values stop specks and grain from being treated as bold edges. 0 turns this off.';
 
   pSmoothingSigmaHint(): string {
     return this.P_SMOOTHING_SIGMA_HINT;
@@ -115,8 +112,7 @@ export class DogComponent {
 
   /** Same rationale as contrastMarginHint(): no ParamRange backs this control. */
   private readonly PHI_SIGMA_HINT =
-    'Neighborhood size for the local-variance read that drives phi -- larger values look at a ' +
-    'wider area to decide whether a region already has detail worth a harder threshold.';
+    'How large an area is checked to decide whether it is detailed. Larger values look more widely.';
 
   phiSigmaHint(): string {
     return this.PHI_SIGMA_HINT;
@@ -347,60 +343,60 @@ export class DogComponent {
 
   private pendingModel: WireDoGConfig | null = null;
 
-/** Inverse of emitIfValid(): hydrate the form from a wire config. */
-fromModel(config: WireDoGConfig): void {
-  if (!this.defaultsApplied) {
-    // __on_input hasn't run yet and would overwrite us with range defaults.
-    this.pendingModel = config;
-    return;
-  }
-  this.applyModel(config);
-  this.emitIfValid();
-}
-
-private applyModel(c: WireDoGConfig): void {
-  const f = this.form.controls;
-  const set = (ctl: FormControl<number>, v: number | undefined) => {
-    if (typeof v === 'number') ctl.setValue(v);
-  };
-
-  set(f.sigma, c.sigma);
-  set(f.k, c.k);
-
-  if (typeof c.p === 'number') {
-    this.pAuto.set(false);
-    f.p.setValue(c.p);
-  } else {
-    this.pAuto.set(true);
-    set(f.pWeak, c.p.weak);
-    set(f.pStrong, c.p.strong);
-    set(f.pSmoothingSigma, c.p.smoothingSigma);
+  /** Inverse of emitIfValid(): hydrate the form from a wire config. */
+  fromModel(config: WireDoGConfig): void {
+    if (!this.defaultsApplied) {
+      // __on_input hasn't run yet and would overwrite us with range defaults.
+      this.pendingModel = config;
+      return;
+    }
+    this.applyModel(config);
+    this.emitIfValid();
   }
 
-  if (typeof c.epsilon === 'number') {
-    this.epsilonAuto.set(false);
-    f.epsilon.setValue(c.epsilon);
-  } else {
-    // AutoEpsilon.sigma is just config.sigma again (see emitIfValid), so it's dropped.
-    this.epsilonAuto.set(true);
-    set(f.contrastMargin, c.epsilon.contrastMargin);
-  }
+  private applyModel(c: WireDoGConfig): void {
+    const f = this.form.controls;
+    const set = (ctl: FormControl<number>, v: number | undefined) => {
+      if (typeof v === 'number') ctl.setValue(v);
+    };
 
-  if (typeof c.phi === 'number') {
-    this.phiAuto.set(false);
-    f.phi.setValue(c.phi);
-  } else {
-    this.phiAuto.set(true);
-    set(f.phiSoft, c.phi.soft);
-    set(f.phiHard, c.phi.hard);
-    set(f.phiSigma, c.phi.sigma);
-  }
+    set(f.sigma, c.sigma);
+    set(f.k, c.k);
 
-  const ts = c.thresholdStrategy;
-  f.strategyKey.setValue(DESCRIPTOR_KIND_TO_THRESHOLD_TYPE[ts.kind]); // also updates strategyValue
-  if (ts.kind === 'hysteresis') {
-    set(f.highOffset, ts.highOffset);
-    set(f.lowOffset, ts.lowOffset);
+    if (typeof c.p === 'number') {
+      this.pAuto.set(false);
+      f.p.setValue(c.p);
+    } else {
+      this.pAuto.set(true);
+      set(f.pWeak, c.p.weak);
+      set(f.pStrong, c.p.strong);
+      set(f.pSmoothingSigma, c.p.smoothingSigma);
+    }
+
+    if (typeof c.epsilon === 'number') {
+      this.epsilonAuto.set(false);
+      f.epsilon.setValue(c.epsilon);
+    } else {
+      // AutoEpsilon.sigma is just config.sigma again (see emitIfValid), so it's dropped.
+      this.epsilonAuto.set(true);
+      set(f.contrastMargin, c.epsilon.contrastMargin);
+    }
+
+    if (typeof c.phi === 'number') {
+      this.phiAuto.set(false);
+      f.phi.setValue(c.phi);
+    } else {
+      this.phiAuto.set(true);
+      set(f.phiSoft, c.phi.soft);
+      set(f.phiHard, c.phi.hard);
+      set(f.phiSigma, c.phi.sigma);
+    }
+
+    const ts = c.thresholdStrategy;
+    f.strategyKey.setValue(DESCRIPTOR_KIND_TO_THRESHOLD_TYPE[ts.kind]); // also updates strategyValue
+    if (ts.kind === 'hysteresis') {
+      set(f.highOffset, ts.highOffset);
+      set(f.lowOffset, ts.lowOffset);
+    }
   }
-}
 }

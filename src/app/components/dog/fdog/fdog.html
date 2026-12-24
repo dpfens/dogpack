@@ -1,5 +1,5 @@
 <div class="d-flex align-items-center justify-content-between">
-  <span class="ff-display mb-3">FDoG</span>
+  <span class="ff-display mb-3">Lines (FDoG)</span>
   <button type="button" class="btn btn-primary btn-sm" [disabled]="previewPending()" (click)="runPreview()">
     @if (previewPending()) {
       <i class="btl bt-gear bt-spin bt-lg me-1" role="status"></i>
@@ -28,7 +28,7 @@
     (configChange)="onConfig($event)" />
 
   <div class="mb-3">
-    <label class="form-label">σc (structure tensor smoothing)</label>
+    <label class="form-label" title="Sigma c">Flow smoothness</label>
     <param-slider
       [sliderMin]="paramRanges.sigmaC.recommendedMin"
       [sliderMax]="paramRanges.sigmaC.recommendedMax"
@@ -40,7 +40,7 @@
   </div>
 
   <div class="mb-3">
-    <label class="form-label">σm (flow-aligned smoothing)</label>
+    <label class="form-label" title="Sigma m">Stroke length</label>
     <param-slider
       [sliderMin]="paramRanges.sigmaM.recommendedMin"
       [sliderMax]="paramRanges.sigmaM.recommendedMax"
@@ -52,7 +52,7 @@
   </div>
 
   <div class="mb-3">
-    <label class="form-label">σa (anti-aliasing LIC)</label>
+    <label class="form-label" title="Sigma a">Jagged edge smoothing</label>
     <param-slider
       [sliderMin]="paramRanges.sigmaA.recommendedMin"
       [sliderMax]="paramRanges.sigmaA.recommendedMax"
@@ -71,17 +71,17 @@
       [checked]="confidenceWeightingEnabled()"
       (change)="toggleConfidenceWeighting($any($event.target).checked)" />
     <label class="form-check-label" for="confidenceWeightingToggle">
-      Confidence weighting
+      Reduce noise in unclear areas
     </label>
     <div class="form-text">
-      Weight FDoG's smoothing/sharpening passes by flow confidence (anisotropy × normalized magnitude) instead of applying them uniformly, to suppress spurious edges in flat or noisy regions.
+      Applies smoothing and sharpening less where edges have no clear direction, to cut stray marks in flat or grainy areas.
     </div>
   </div>
 
   @if (confidenceWeightingEnabled()) {
     <div class="ms-3">
       <div class="mb-3">
-        <label class="form-label">epsilon margin (adaptive threshold)</label>
+        <label class="form-label" title="Epsilon margin">Stray mark cleanup</label>
         <param-slider
           [sliderMin]="confidenceWeightRanges.epsilonMargin.recommendedMin"
           [sliderMax]="confidenceWeightRanges.epsilonMargin.recommendedMax"
@@ -90,28 +90,28 @@
           [step]="confidenceWeightRanges.epsilonMargin.step"
           [formControl]="epsilonMargin" />
         <div class="form-text">
-          Margin added where flow confidence is low, raising the threshold to suppress spurious edges in flat/noisy regions. Set to 0 to disable epsilon adaptation while leaving the other confidence-weighted passes on.
+          Higher values remove more stray marks in flat or grainy areas. 0 turns this off and keeps the options below.
         </div>
       </div>
 
       <div class="form-check mb-2">
         <input type="checkbox" class="form-check-input" id="sigmaMBlendToggle" [formControl]="sigmaMBlend" />
         <label class="form-check-label" for="sigmaMBlendToggle">
-          Blend σm pass by anisotropy
+          Lengthen strokes mainly where direction is clear
         </label>
       </div>
 
       <div class="form-check mb-2">
         <input type="checkbox" class="form-check-input" id="sigmaABlendToggle" [formControl]="sigmaABlend" />
         <label class="form-check-label" for="sigmaABlendToggle">
-          Blend σa pass by anisotropy
+          Smooth jagged edges mainly where direction is clear
         </label>
       </div>
 
       <div class="form-check mb-3">
         <input type="checkbox" class="form-check-input" id="pByMagnitudeToggle" [formControl]="pByMagnitude" />
         <label class="form-check-label" for="pByMagnitudeToggle">
-          Scale sharpening by ETF magnitude
+          Strengthen lines mainly on bold edges
         </label>
       </div>
     </div>

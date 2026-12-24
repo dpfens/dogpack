@@ -30,24 +30,24 @@ export function withRange(description: string, r: RangeLike): string {
 
 export const DOG_PARAM_HINTS: Record<'sigma' | 'k' | 'p' | 'epsilon' | 'phi', ParamHint> = {
   sigma: {
-    label: 'Sigma (base blur)',
-    hint: 'How wide the first blur pass is. Bigger sigma finds thicker, larger-scale edges; smaller sigma catches fine detail.',
+    label: 'Line thickness',
+    hint: 'Lower picks up fine detail. Higher gives thicker, bolder lines.',
   },
   k: {
-    label: 'k (blur ratio)',
-    hint: 'How much wider the second blur is compared to the first (second blur = sigma × k). This gap between the two blurs is what actually finds the edges; bigger k finds bolder, more separated lines.',
+    label: 'Line spread',
+    hint: 'How much wider the second blur is than the first. Higher gives bolder, more spread-out lines.',
   },
   p: {
-    label: 'p (sharpening strength)',
-    hint: 'How aggressively the edge response is exaggerated before thresholding. Higher makes edges punchier and more graphic; 0 disables sharpening.',
+    label: 'Line strength',
+    hint: 'Higher makes lines punchier and more graphic. 0 turns the boost off.',
   },
   epsilon: {
-    label: 'Epsilon (white/black threshold)',
-    hint: 'The tone level that separates "line" from "background." Raise it to keep more of the image as line; lower it to keep only the strongest edges.',
+    label: 'Ink amount',
+    hint: 'Higher turns more of the picture dark. Lower keeps only the strongest edges. In Shading (ADoG), Dots in light areas limits how high this can go.',
   },
   phi: {
-    label: 'Phi (threshold sharpness)',
-    hint: 'How abrupt the white-to-black transition is at the Epsilon cutoff. Low phi gives a soft, ink-like fade; high phi is nearly flat black/white. (Ignored by Hard and Hysteresis threshold strategies below.)',
+    label: 'Edge hardness',
+    hint: 'Low fades softly, like pencil. High snaps to black or white, like marker. Only used by the Soft edge style.',
   },
 };
 
@@ -65,17 +65,17 @@ export const THRESHOLD_STRATEGIES: ThresholdStrategyInfo[] = [
   {
     key: 'Soft',
     label: 'Soft',
-    hint: 'Fades smoothly between black and white at the edge, using Phi to control how gradual the fade is. Good general default which looks like ink rather than a flat digital cutout.',
+    hint: 'Fades smoothly from black to white. Edge hardness sets how gradual the fade is. A good default for an inked look.',
   },
   {
     key: 'Hard',
     label: 'Hard',
-    hint: 'Every pixel becomes fully black or fully white Phi is ignored. Cleanest, most graphic/poster-like result.',
+    hint: 'Every pixel is fully black or fully white, for a clean, poster-like look. Edge hardness has no effect.',
   },
   {
     key: 'Hysteresis',
-    label: 'Hysteresis',
-    hint: 'Uses a strict cutoff and a looser cutoff together: anything past the strict one is kept automatically; anything only in the looser range is kept only if it touches a confirmed line. Cuts down on stray noise specks while preserving faint stretches of a real line. Phi is ignored; see High/Low offset instead.',
+    label: 'Connected lines',
+    hint: 'Keeps clear lines, plus faint parts that touch them. This cuts stray specks without breaking up lines. Edge hardness has no effect.',
   },
 ];
 
@@ -85,12 +85,12 @@ export function findThresholdStrategy(key: string): ThresholdStrategyInfo | unde
 
 export const HYSTERESIS_PARAM_HINTS: Record<'highOffset' | 'lowOffset', ParamHint> = {
   highOffset: {
-    label: 'High offset',
-    hint: 'Distance above Epsilon a pixel must clear to count as a definite line on its own. Lower this to seed more strong lines.',
+    label: 'Clear line cutoff',
+    hint: 'How far past the Ink amount cutoff a mark must be to count as a line by itself. Lower it to find more lines.',
   },
   lowOffset: {
-    label: 'Low offset',
-    hint: 'Distance below Epsilon a pixel can still be and count as a "maybe" line, if it touches a definite line. Raise this to keep more faint, connected line segments.',
+    label: 'Faint line allowance',
+    hint: 'How far short of the Ink amount cutoff a mark can be and still join a clear line it touches. Raise it to keep more faint pieces.',
   },
 };
 
@@ -100,8 +100,8 @@ export const HYSTERESIS_PARAM_HINTS: Record<'highOffset' | 'lowOffset', ParamHin
 
 export const XDOG_EXTRA_PARAM_HINTS: Record<'kernelSizeMultiplier', ParamHint> = {
   kernelSizeMultiplier: {
-    label: 'Kernel size multiplier',
-    hint: 'How far the blur\u2019s Gaussian kernel extends before it\u2019s cut off, as a multiple of sigma. Higher is more accurate but slower; lower is faster but can look slightly boxy at large sigma values.',
+    label: 'Blur accuracy',
+    hint: 'Higher is more accurate but slower. Lower is faster, but very thick lines can look slightly boxy.',
   },
 };
 
@@ -116,16 +116,16 @@ export const BLUR_STRATEGY_HINTS: Record<string, string> = {
 
 export const ADOG_EXTRA_PARAM_HINTS: Record<'tau' | 's' | 'noiseScaleC' | 'kernelSizeMultiplier', ParamHint> = {
   tau: {
-    label: '\u03c4 (minimum contrast sensitivity)',
-    hint: 'Floors how much the adaptive weighting can suppress the second blur in bright areas. Higher tau keeps ADoG closer to plain DoG everywhere; lower tau lets bright, high-tone regions fade out more.',
+    label: 'Dots in light areas',
+    hint: 'Higher adds more dots to bright areas. Lower keeps highlights cleaner. Also caps Ink amount at 1 minus this value, so raising it can pull Ink amount down.',
   },
   s: {
-    label: 's (tone falloff steepness)',
-    hint: 'How sharply the adaptive weighting (and, if noise is enabled, the injected noise) responds to local brightness. Higher values create a more sudden transition between "shaded" and "line" regions.',
+    label: 'Keep shading to shadows',
+    hint: 'Higher limits shading to the darkest areas. Lower spreads it into mid-tones. Also controls where Shadow grain is added.',
   },
   noiseScaleC: {
-    label: 'c (adaptive noise scale)',
-    hint: 'Amount of tone-adaptive noise injected before blurring. This is what produces the dotted screentone texture in shaded areas. Set to 0 to disable and get plain adaptive DoG without texture.',
+    label: 'Shadow grain',
+    hint: 'Adds grain that creates the dotted screentone texture, mostly in dark areas. 0 turns the added grain off. Keep shading to shadows also affects where it appears.',
   },
   kernelSizeMultiplier: XDOG_EXTRA_PARAM_HINTS.kernelSizeMultiplier,
 };
@@ -136,20 +136,20 @@ export const ADOG_EXTRA_PARAM_HINTS: Record<'tau' | 's' | 'noiseScaleC' | 'kerne
 
 export const FDOG_EXTRA_PARAM_HINTS: Record<'sigmaC' | 'sigmaM' | 'sigmaA' | 'epsilonMargin', ParamHint> = {
   sigmaC: {
-    label: '\u03c3c (structure tensor smoothing)',
-    hint: 'Controls how smooth the detected flow field (the image\u2019s "grain" direction) is before edges are traced along it. Higher gives longer, more coherent strokes; lower follows fine texture more literally.',
+    label: 'Flow smoothness',
+    hint: 'Higher gives calmer, more sweeping strokes. Lower follows fine texture more closely.',
   },
   sigmaM: {
-    label: '\u03c3m (flow-aligned smoothing)',
-    hint: 'Smooths the line output along the flow direction after edge detection, joining up broken strokes into longer, more continuous lines. 0 disables this pass.',
+    label: 'Stroke length',
+    hint: 'Higher joins broken pieces into longer, smoother lines. 0 turns this off.',
   },
   sigmaA: {
-    label: '\u03c3a (anti-aliasing LIC)',
-    hint: 'Optional final smoothing pass along the flow field to soften jagged pixel edges. 0 disables it.',
+    label: 'Jagged edge smoothing',
+    hint: 'A final pass that softens stair-step edges. 0 turns it off.',
   },
   epsilonMargin: {
-    label: '\u03c3a Epsilon margin',
-    hint: 'Optional value indiating the.',
+    label: 'Stray mark cleanup',
+    hint: 'Higher values remove more stray marks in flat or grainy areas. 0 turns this off.',
   },
 };
 
@@ -159,8 +159,8 @@ export const FDOG_EXTRA_PARAM_HINTS: Record<'sigmaC' | 'sigmaM' | 'sigmaA' | 'ep
 
 export const HDOG_EXTRA_PARAM_HINTS: Record<'adogSecondaryScaleFactor', ParamHint> = {
   adogSecondaryScaleFactor: {
-    label: "s' scale factor (secondary ADoG)",
-    hint: 'HDoG runs two ADoG passes and keeps only pixels both agree on. This multiplies the primary pass\u2019s s (tone falloff steepness) to get the second pass\u2019s s\u2019, giving two different shading layers instead of one. 1.0 makes both passes identical.',
+    label: 'Deep shadow focus',
+    hint: 'Adds a second shading pass to fill in dark areas. This multiplies Keep shading to shadows for that pass: higher keeps it to the very darkest spots, lower spreads it further. At 1, both passes use the same value.',
   },
 };
 
@@ -189,28 +189,28 @@ export interface NodeTypeInfo extends ParamHint {
 export const NODE_TYPE_INFO: Record<DogNodeKind, NodeTypeInfo> = {
   layer: {
     label: 'Layer',
-    shortHint: 'A nested sub-pipeline blended into its parent.',
-    hint: 'A nested group: runs its own sub-pipeline of nodes and blends the combined result into its parent using the chosen blend mode. Use this to combine multiple DoG passes (e.g. crisp XDoG lines over painterly ADoG shading) rather than picking just one.',
+    shortHint: 'A group that blends into the layer around it.',
+    hint: 'A group of effects that is blended into its parent using the blend mode you choose. Use it to combine looks, such as crisp lines over soft shading.',
   },
   xdog: {
     label: 'XDoG',
-    shortHint: 'Classic, fast, general-purpose line detector.',
-    hint: 'The classic, general-purpose line detector. Fast and predictable. A good first choice for most photos and illustrations.',
+    shortHint: 'Fast, all-purpose line drawing.',
+    hint: 'Fast and predictable line drawing. A good first choice for most photos and illustrations.',
   },
   fdog: {
     label: 'FDoG',
-    shortHint: 'Flow-guided, smooth hand-drawn-style lines.',
-    hint: 'Flow-guided lines that follow the image\u2019s natural grain, giving smooth, hand-drawn-looking strokes. Costs more to compute than XDoG.',
+    shortHint: 'Smooth lines that look hand-drawn.',
+    hint: 'Lines follow the direction of edges, giving smooth, hand-drawn-looking strokes. Slower than XDoG.',
   },
   adog: {
     label: 'ADoG',
-    shortHint: 'Tone-adaptive, manga/screentone-style shading.',
-    hint: 'Tone-adaptive, manga/screentone-style output. Sensitivity shifts with local brightness instead of one fixed cutoff everywhere.',
+    shortHint: 'Manga-style dot shading.',
+    hint: 'Dot shading like manga screentone. Darker areas get more dots.',
   },
   hdog: {
     label: 'HDoG',
-    shortHint: 'FDoG lines + two ADoG shading passes combined.',
-    hint: 'Combines an FDoG line pass with two ADoG shading passes into one finished comic/manga-style image. The most expensive option, since it runs all three.',
+    shortHint: 'Lines and shading in one.',
+    hint: 'Combines smooth lines with two shading passes for a comic or manga look. The slowest option.',
   },
 };
 
@@ -241,12 +241,12 @@ export const PIPELINE_STEP_HINTS: Record<PipelineStepType, PipelineStepInfo> = {
     summary: 'Smooths flat areas (skin, sky, walls) while keeping edges sharp. The safest general "clean up before tracing" filter.',
     params: {
       sigmaSpatial: {
-        label: 'Spatial \u03c3',
-        hint: 'How large an area to smooth. Higher smooths bigger regions but can start blurring real detail.',
+        label: 'Smoothing area',
+        hint: 'Higher smooths over larger areas but can blur real detail.',
       },
       sigmaRange: {
-        label: 'Range \u03c3',
-        hint: 'How different two pixels\u2019 tones need to be before they\u2019re treated as separate regions (an edge). Lower preserves more edges; higher smooths more but can blur soft edges away.',
+        label: 'Tone tolerance',
+        hint: 'Lower keeps more edges. Higher blends more tones together and can lose soft edges.',
       },
     },
   },
@@ -272,8 +272,8 @@ export const PIPELINE_STEP_HINTS: Record<PipelineStepType, PipelineStepInfo> = {
     summary: 'A plain, even blur with no edge-awareness. Useful for gently softening an image before edge detection, but it softens real edges along with noise.',
     params: {
       sigma: {
-        label: 'Sigma',
-        hint: 'Blur strength/radius. Higher is blurrier.',
+        label: 'Blur amount',
+        hint: 'Higher is blurrier.',
       },
     },
   },

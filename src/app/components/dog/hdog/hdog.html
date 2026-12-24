@@ -1,5 +1,5 @@
 <div class="d-flex align-items-center justify-content-between">
-  <span class="ff-display mb-3">HDoG</span>
+  <span class="ff-display mb-3">Lines and shading (HDoG)</span>
   <button type="button" class="btn btn-primary btn-sm" [disabled]="previewPending()" (click)="runPreview()">
     @if (previewPending()) {
       <i class="btl bt-gear bt-spin bt-lg me-1" role="status"></i>
@@ -31,7 +31,7 @@
         aria-expanded="false"
         aria-controls="hdog-fdog-collapse"
       >
-        FDoG (line drawing)
+        Lines (FDoG)
       </button>
     </h2>
     <div id="hdog-fdog-collapse" class="accordion-collapse collapse">
@@ -51,7 +51,7 @@
         aria-expanded="false"
         aria-controls="hdog-adog-collapse"
       >
-        ADoG (primary tone)
+        Shading (ADoG)
       </button>
     </h2>
     <div id="hdog-adog-collapse" class="accordion-collapse collapse">
@@ -63,7 +63,7 @@
 </div>
 
 <div class="mb-3">
-  <label class="form-label">s′ scale factor (secondary ADoG)</label>
+  <label class="form-label" title="s′ scale factor">Deep shadow focus</label>
   <param-slider
     [sliderMin]="paramRanges.adogSecondaryScaleFactor.recommendedMin"
     [sliderMax]="paramRanges.adogSecondaryScaleFactor.recommendedMax"

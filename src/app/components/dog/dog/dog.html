@@ -1,9 +1,9 @@
 <form [formGroup]="form">
   <fieldset class="border rounded p-3 mb-3">
-    <legend class="fs-6 fw-semibold w-auto px-2">Base DoG parameters</legend>
+    <legend class="fs-6 fw-semibold w-auto px-2">Line and shading settings</legend>
 
     <div class="mb-3">
-      <label class="form-label">Sigma (base blur)</label>
+      <label class="form-label" title="Sigma">Line thickness</label>
       <param-slider
         [sliderMin]="recMin('sigma')"
         [sliderMax]="recMax('sigma')"
@@ -16,7 +16,7 @@
     </div>
 
     <div class="mb-3">
-      <label class="form-label">k (blur ratio)</label>
+      <label class="form-label" title="k">Line spread</label>
       <param-slider
         [sliderMin]="recMin('k')"
         [sliderMax]="recMax('k')"
@@ -30,7 +30,7 @@
 
     <div class="mb-3">
       <label class="form-label d-flex align-items-center justify-content-between">
-        <span>p (sharpening strength)</span>
+        <span title="p">Line strength</span>
         <span class="form-check form-switch mb-0">
           <input
             class="form-check-input"
@@ -39,7 +39,7 @@
             id="pAutoToggle"
             [checked]="pAuto()"
             (change)="onPAutoToggle($any($event.target).checked)" />
-          <label class="form-check-label small" for="pAutoToggle">Vary across image</label>
+          <label class="form-check-label small" for="pAutoToggle">Adjust by area</label>
         </span>
       </label>
 
@@ -56,10 +56,10 @@
       } @else {
         <div class="mt-1">
           @if (!sourceChannel()) {
-            <div class="form-text text-warning">Load an image to compute the estimate.</div>
+            <div class="form-text text-warning">Load an image to use this option.</div>
           } @else {
             <div class="mb-2">
-              <label class="form-label small mb-1">p in weak/flat regions</label>
+              <label class="form-label small mb-1">Line strength on faint edges</label>
               <param-slider
                 [sliderMin]="recMin('p')"
                 [sliderMax]="recMax('p')"
@@ -70,7 +70,7 @@
                 (committed)="onCommit()" />
             </div>
             <div class="mb-2">
-              <label class="form-label small mb-1">p in strong-edge regions</label>
+              <label class="form-label small mb-1">Line strength on bold edges</label>
               <param-slider
                 [sliderMin]="recMin('p')"
                 [sliderMax]="recMax('p')"
@@ -82,7 +82,7 @@
               <div class="form-text">{{ hint('p') }}</div>
             </div>
             <div class="mb-2">
-              <label class="form-label small mb-1">Magnitude smoothing sigma</label>
+              <label class="form-label small mb-1">Noise tolerance</label>
               <param-slider
                 [sliderMin]="0"
                 [sliderMax]="5"
@@ -100,7 +100,7 @@
 
     <div class="mb-3">
       <label class="form-label d-flex align-items-center justify-content-between">
-        <span>epsilon (white/black threshold)</span>
+        <span title="Epsilon">Ink amount</span>
         <span class="form-check form-switch mb-0">
           <input
             class="form-check-input"
@@ -109,7 +109,7 @@
             id="epsilonAutoToggle"
             [checked]="epsilonAuto()"
             (change)="onEpsilonAutoToggle($any($event.target).checked)" />
-          <label class="form-check-label small" for="epsilonAutoToggle">Vary across image</label>
+          <label class="form-check-label small" for="epsilonAutoToggle">Adjust by area</label>
         </span>
       </label>
 
@@ -126,10 +126,10 @@
       } @else {
         <div class="mt-1">
           @if (!sourceChannel()) {
-            <div class="form-text text-warning">Load an image to compute the estimate.</div>
+            <div class="form-text text-warning">Load an image to use this option.</div>
           } @else {
             <div class="mb-2">
-              <label class="form-label small mb-1">Contrast margin</label>
+              <label class="form-label small mb-1">Texture cleanup</label>
               <param-slider
                 [sliderMin]="0"
                 [sliderMax]="1.5"
@@ -147,7 +147,7 @@
 
     <div class="mb-3">
       <label class="form-label d-flex align-items-center justify-content-between">
-        <span>phi (threshold sharpness)</span>
+        <span title="Phi">Edge hardness</span>
         <span class="form-check form-switch mb-0">
           <input
             class="form-check-input"
@@ -156,7 +156,7 @@
             id="phiAutoToggle"
             [checked]="phiAuto()"
             (change)="onPhiAutoToggle($any($event.target).checked)" />
-          <label class="form-check-label small" for="phiAutoToggle">Vary across image</label>
+          <label class="form-check-label small" for="phiAutoToggle">Adjust by area</label>
         </span>
       </label>
 
@@ -173,10 +173,10 @@
       } @else {
         <div class="mt-1">
           @if (!sourceChannel()) {
-            <div class="form-text text-warning">Load an image to compute the estimate.</div>
+            <div class="form-text text-warning">Load an image to use this option.</div>
           } @else {
             <div class="mb-2">
-              <label class="form-label small mb-1">phi in flat/textureless regions</label>
+              <label class="form-label small mb-1">Edge hardness in smooth areas</label>
               <param-slider
                 [sliderMin]="0"
                 [sliderMax]="5"
@@ -186,13 +186,11 @@
                 [formControl]="form.controls.phiSoft"
                 (committed)="onCommit()" />
               <div class="form-text">
-                tanh saturates by phi &asymp; 3 at the widest possible deviation from epsilon, so the
-                "soft" end of the range lives well below phi's full scale -- values above ~5 look
-                indistinguishable from a hard threshold here.
+                Low values give soft, pencil-like gray shading. Above about 5, edges look fully hard.
               </div>
             </div>
             <div class="mb-2">
-              <label class="form-label small mb-1">phi in already-detailed regions</label>
+              <label class="form-label small mb-1">Edge hardness in detailed areas</label>
               <param-slider
                 [sliderMin]="recMin('phi')"
                 [sliderMax]="recMax('phi')"
@@ -204,7 +202,7 @@
               <div class="form-text">{{ hint('phi') }}</div>
             </div>
             <div class="mb-2">
-              <label class="form-label small mb-1">Variance neighborhood sigma</label>
+              <label class="form-label small mb-1">Area size for detecting detail</label>
               <param-slider
                 [sliderMin]="0.5"
                 [sliderMax]="10"
@@ -221,7 +219,7 @@
     </div>
 
     <div class="mb-3">
-      <label class="form-label">Threshold strategy</label>
+      <label class="form-label">Edge style</label>
       <select class="form-select" [formControl]="form.controls.strategyKey" (change)="onCommit()">
         @for (opt of strategyOptions; track opt.key) {
           <option [value]="opt.key">{{ opt.label }}</option>
@@ -232,7 +230,7 @@
 
     @if (isHysteresis()) {
       <div class="mb-2">
-        <label class="form-label mb-1">Hysteresis band (relative to epsilon)</label>
+        <label class="form-label mb-1">Line connection range (around Ink amount)</label>
         <hysteresis-band-slider
           [trackMin]="ranges().epsilon.hardMin"
           [trackMax]="ranges().epsilon.hardMax"
