@@ -1,14 +1,16 @@
 #version 300 es
 precision highp float;
 
-#define MAX_SAMPLES ${MAX_SAMPLES}
+// Must match MAX_SAMPLES in gradient-aligned/webgl.ts
+#define MAX_SAMPLES 512
 
 uniform sampler2D u_input;
 uniform sampler2D u_flowDir;
 uniform vec2 u_resolution;
 uniform int u_halfSamples;
 uniform float u_stepSize;
-uniform float u_weights[MAX_SAMPLES];
+// Packed four per vector: WebGL2 only guarantees 224 fragment uniform vectors
+uniform vec4 u_weights[MAX_SAMPLES / 4];
 
 out vec4 outColor;
 
@@ -37,6 +39,10 @@ float sampleBilinear(sampler2D tex, float x, float y, int w, int h) {
        + v01 * (1.0 - fx) * fy + v11 * fx * fy;
 }
 
+float weightAt(int i) {
+  return u_weights[i / 4][i % 4];
+}
+
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy);
   int w = int(u_resolution.x);
@@ -49,8 +55,8 @@ void main() {
   vec2 dir = texelFetch(u_flowDir, px, 0).rg;
 
   int center = u_halfSamples;
-  float sum = sampleBilinear(u_input, px0, py0, w, h) * u_weights[center];
-  float weightSum = u_weights[center];
+  float sum = sampleBilinear(u_input, px0, py0, w, h) * weightAt(center);
+  float weightSum = weightAt(center);
 
   // Positive gradient direction
   for (int i = 1; i <= MAX_SAMPLES; i++) {
@@ -60,7 +66,7 @@ void main() {
     if (fx < -0.5 || fx > u_resolution.x - 0.5 || fy < -0.5 || fy > u_resolution.y - 0.5) {
       break;
     }
-    float wgt = u_weights[center + i];
+    float wgt = weightAt(center + i);
     sum += sampleBilinear(u_input, fx, fy, w, h) * wgt;
     weightSum += wgt;
   }
@@ -73,7 +79,7 @@ void main() {
     if (fx < -0.5 || fx > u_resolution.x - 0.5 || fy < -0.5 || fy > u_resolution.y - 0.5) {
       break;
     }
-    float wgt = u_weights[center - i];
+    float wgt = weightAt(center - i);
     sum += sampleBilinear(u_input, fx, fy, w, h) * wgt;
     weightSum += wgt;
   }

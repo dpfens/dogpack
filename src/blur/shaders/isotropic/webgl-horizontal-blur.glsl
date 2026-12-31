@@ -1,7 +1,7 @@
+#version 300 es
 /**
  * Fragment shader for horizontal Gaussian blur pass (WebGL2)
  */
-#version 300 es
   precision highp float;
   
   uniform sampler2D u_image;

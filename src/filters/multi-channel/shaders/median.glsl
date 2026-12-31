@@ -1,3 +1,4 @@
+#version 300 es
 /**
  * Fragment shader for the multi-channel median filter (WebGL2).
  * Input/output: RGBA32F texture, up to 3 channels packed into RGB.
@@ -15,7 +16,6 @@
  * All three channels are searched together (vec3) so each pass is one fetch
  * per window sample.
  */
-#version 300 es
 precision highp float;
 precision highp int;
 

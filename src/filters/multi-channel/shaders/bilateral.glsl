@@ -1,8 +1,8 @@
+#version 300 es
 /**
  * Fragment shader for the multi-channel bilateral filter (WebGL2).
  * Input/output: RGBA32F texture, up to 3 channels packed into RGB.
  */
-#version 300 es
 precision highp float;
 precision highp int;
 

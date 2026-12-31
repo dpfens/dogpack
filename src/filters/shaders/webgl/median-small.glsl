@@ -1,5 +1,5 @@
-// For small radius, use direct sorting approach (more accurate)
 #version 300 es
+// For small radius, use direct sorting approach (more accurate)
 precision highp float;
 precision highp sampler2D;
 

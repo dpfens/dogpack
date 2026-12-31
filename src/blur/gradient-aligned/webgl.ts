@@ -19,8 +19,8 @@ import VERTEX_SOURCE from '../shaders/gradient-aligned/vertex.glsl.js'
 import { generateGaussianKernel } from '../../utils/math.js';
 import { createChannelImage } from '../../utils/image.js';
 
-// Must match the unrolled loop bound in FRAGMENT_SOURCE.
-const MAX_SAMPLES = 256;
+// Must match MAX_SAMPLES in FRAGMENT_SOURCE.
+const MAX_SAMPLES = 512;
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type)!;
@@ -237,6 +237,7 @@ export class WebGLGradientAlignedBlur implements BlurStrategy {
 
     const gl = this.gl;
     const { width, height } = input;
+    while (gl.getError() !== gl.NO_ERROR) {} // drain stale errors
 
     if (this.canvas.width !== width || this.canvas.height !== height) {
       this.canvas.width = width;
@@ -249,18 +250,16 @@ export class WebGLGradientAlignedBlur implements BlurStrategy {
     }
     this.ensureFbo(width, height);
 
-    const halfSamples = Math.min(MAX_SAMPLES - 1, Math.ceil((sigma * 2) / this.config.stepSize));
+    const halfSamples = Math.min(MAX_SAMPLES / 2 - 1, Math.ceil((sigma * 2) / this.config.stepSize));
 
     const numSamples = halfSamples * 2 + 1;
     const weights = generateGaussianKernel(sigma, numSamples);
     const paddedWeights = new Float32Array(MAX_SAMPLES);
     paddedWeights.set(weights);
 
-    const tUpload = performance.now();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, this.inputTexture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, width, height, 0, gl.RED, gl.FLOAT, input.data);
-    console.log(`[GradientAlignedBlur/WebGL] Upload input texture: ${(performance.now() - tUpload).toFixed(2)}ms`);
 
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.flowTexture);
@@ -269,16 +268,28 @@ export class WebGLGradientAlignedBlur implements BlurStrategy {
     gl.uniform2f(this.uniforms['u_resolution'], width, height);
     gl.uniform1i(this.uniforms['u_halfSamples'], halfSamples);
     gl.uniform1f(this.uniforms['u_stepSize'], this.config.stepSize);
-    gl.uniform1fv(this.uniforms['u_weights'], paddedWeights);
+    gl.uniform4fv(this.uniforms['u_weights'], paddedWeights);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.bindVertexArray(this.vao);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
-    const output = createChannelImage(width, height);
-    gl.readPixels(0, 0, width, height, gl.RED, gl.FLOAT, output.data);
+    // RGBA/FLOAT is the readback format guaranteed for float framebuffers
+    const pixels = new Float32Array(width * height * 4);
+    gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, pixels);
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    // Throw so the GradientAlignedBlur wrapper can fall back to another backend
+    const error = gl.getError();
+    if (error !== gl.NO_ERROR) {
+      throw new Error(`[GradientAlignedBlur/WebGL] WebGL error: code ${error}`);
+    }
+
+    const output = createChannelImage(width, height);
+    for (let i = 0; i < output.data.length; i++) {
+      output.data[i] = pixels[i * 4];
+    }
 
     return output;
   }

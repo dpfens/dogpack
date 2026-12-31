@@ -265,6 +265,8 @@ export class WebGLEdgeTangentFlowComputer extends BaseWebGLStrategy implements E
       gl.deleteProgram(this.resources.tangentRefineProgram);
       gl.deleteVertexArray(this.resources.quadVAO);
       gl.deleteBuffer(this.resources.quadVBO);
+      // Browsers cap live contexts, so release this one now rather than at GC
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
       this.resources = null;
     }
   }

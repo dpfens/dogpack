@@ -1,3 +1,4 @@
+#version 300 es
 /**
  * WebGL2 fragment shader: multi-channel anisotropic Kuwahara filter.
  * Mirrors anisotropic-kuwahara/cpu.ts; see shared.ts for the algorithm,
@@ -20,7 +21,6 @@
  *   - Each row only scans the x-range the ellipse covers on that row; the
  *     rr > 0.25 test is kept so the sampled set is exactly the same.
  */
-#version 300 es
 precision highp float;
 precision highp int;
 precision highp sampler2D;

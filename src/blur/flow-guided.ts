@@ -180,13 +180,13 @@ export class CPUFlowGuidedBlur extends BaseCPUStrategy implements BlurStrategy, 
 export interface GLGPUBlurConfig {
   /** Kernel size multiplier relative to sigma (default: 6) */
   kernelSizeMultiplier: number;
-  /** Maximum kernel size (default: 63, limited by shader uniform array) */
+  /** Maximum kernel size (default: 127, the shader uniform array holds 128) */
   maxKernelSize: number;
 }
 
 const DEFAULT_WEBGL_CONFIG: GLGPUBlurConfig = {
   kernelSizeMultiplier: 6,
-  maxKernelSize: 63,
+  maxKernelSize: 127,
 };
 
 
@@ -258,13 +258,13 @@ export class WebGLFlowGuidedBlur extends BaseWebGLStrategy implements BlurStrate
     canvas: OffscreenCanvas | HTMLCanvasElement;
     program: WebGLProgram;
     quadBuffer: WebGLBuffer;
-    texCoordBuffer: WebGLBuffer;
   } | null = null;
   private currentWidth = 0;
   private currentHeight = 0;
   private framebuffer: WebGLFramebuffer | null = null;
   private textures: WebGLTexture[] = [];
   private flowTexture: WebGLTexture | null = null;
+  private flowDirty = true;
   
   constructor(flowField: FlowField, config: Partial<GLGPUBlurConfig> = {}) {
     super();
@@ -292,6 +292,9 @@ export class WebGLFlowGuidedBlur extends BaseWebGLStrategy implements BlurStrate
     
     const gl = canvas.getContext('webgl2') as WebGL2RenderingContext;
     if (!gl) throw new Error('WebGL2 is not supported');
+    if (!gl.getExtension('EXT_color_buffer_float')) {
+      throw new Error('EXT_color_buffer_float is required for float render targets');
+    }
     
     const program = createProgram(gl, VERTEX_SHADER_SOURCE, FLOW_BLUR_SHADER_SOURCE_WEBGL);
     
@@ -301,16 +304,21 @@ export class WebGLFlowGuidedBlur extends BaseWebGLStrategy implements BlurStrate
       -1, -1, 1, -1, -1, 1, 1, 1,
     ]), gl.STATIC_DRAW);
     
-    const texCoordBuffer = gl.createBuffer()!;
-    gl.bindBuffer(gl.ARRAY_BUFFER, texCoordBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([
-      0, 0, 1, 0, 0, 1, 1, 1,
-    ]), gl.STATIC_DRAW);
-    
-    this.resources = { gl, canvas, program, quadBuffer, texCoordBuffer };
+    this.resources = { gl, canvas, program, quadBuffer };
     return this.resources;
   }
   
+  private createTexture(gl: WebGL2RenderingContext): WebGLTexture {
+    const texture = gl.createTexture()!;
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    // Sampled with texelFetch only; float textures are not filterable by default
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return texture;
+  }
+
   private ensureTextureSize(gl: WebGL2RenderingContext, width: number, height: number): void {
     if (this.currentWidth === width && this.currentHeight === height) {
       return;
@@ -328,35 +336,13 @@ export class WebGLFlowGuidedBlur extends BaseWebGLStrategy implements BlurStrate
     
     this.textures = [];
     for (let i = 0; i < 2; i++) {
-      const texture = gl.createTexture()!;
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const texture = this.createTexture(gl);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, width, height, 0, gl.RED, gl.FLOAT, null);
       this.textures.push(texture);
     }
     
-    this.flowTexture = gl.createTexture()!;
-    gl.bindTexture(gl.TEXTURE_2D, this.flowTexture);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    
-    const flowData = new Uint8Array(width * height * 4);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const idx = (y * width + x) * 4;
-        const tangent = this.flowField.getTangent(x, y);
-        flowData[idx] = Math.round((tangent.x + 1) * 0.5 * 255);
-        flowData[idx + 1] = Math.round((tangent.y + 1) * 0.5 * 255);
-        flowData[idx + 2] = 0;
-        flowData[idx + 3] = 255;
-      }
-    }
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, flowData);
+    this.flowTexture = this.createTexture(gl);
+    this.flowDirty = true;
     
     this.framebuffer = gl.createFramebuffer();
     this.currentWidth = width;
@@ -367,11 +353,27 @@ export class WebGLFlowGuidedBlur extends BaseWebGLStrategy implements BlurStrate
     canvas.height = height;
   }
 
+  private uploadFlowField(gl: WebGL2RenderingContext, width: number, height: number): void {
+    const flowData = new Float32Array(width * height * 2);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const idx = (y * width + x) * 2;
+        const tangent = this.flowField.getTangent(x, y);
+        flowData[idx] = tangent.x;
+        flowData[idx + 1] = tangent.y;
+      }
+    }
+    gl.bindTexture(gl.TEXTURE_2D, this.flowTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, width, height, 0, gl.RG, gl.FLOAT, flowData);
+    this.flowDirty = false;
+  }
+
   /**
    * Update the flow field (e.g., when processing a new image)
    */
   setFlowField(flowField: FlowField): void {
     this.flowField = flowField;
+    this.flowDirty = true;
   }
   
   async blur(input: ChannelImage, sigma: number): Promise<ChannelImage> {
@@ -383,70 +385,58 @@ export class WebGLFlowGuidedBlur extends BaseWebGLStrategy implements BlurStrate
       };
     }
     
-    const { gl, program, quadBuffer, texCoordBuffer } = this.initResources();
+    const { gl, program, quadBuffer } = this.initResources();
     const { width, height } = input;
-    
-    this.ensureTextureSize(gl, width, height);
     
     const kernelSize = Math.min(
       this.config.maxKernelSize,
       Math.max(3, Math.floor(sigma * this.config.kernelSizeMultiplier) | 1)
     );
     const kernel = generateGaussianKernel(sigma, kernelSize);
-    const paddedKernel = new Float32Array(64);
+    const paddedKernel = new Float32Array(128);
     paddedKernel.set(kernel);
     
-    const inputRGBA = new Uint8Array(width * height * 4);
-    for (let i = 0; i < input.data.length; i++) {
-      const value = Math.max(0, Math.min(255, Math.round(input.data[i] * 255)));
-      inputRGBA[i * 4] = value;
-      inputRGBA[i * 4 + 1] = value;
-      inputRGBA[i * 4 + 2] = value;
-      inputRGBA[i * 4 + 3] = 255;
-    }
-    
-    gl.bindTexture(gl.TEXTURE_2D, this.textures[0]);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, inputRGBA);
-    
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.textures[1], 0);
-    gl.viewport(0, 0, width, height);
-    gl.useProgram(program);
-    
-    const positionLoc = gl.getAttribLocation(program, 'a_position');
-    const texCoordLoc = gl.getAttribLocation(program, 'a_texCoord');
-    
-    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
-    gl.enableVertexAttribArray(positionLoc);
-    gl.vertexAttribPointer(positionLoc, 2, gl.FLOAT, false, 0, 0);
-    
-    gl.bindBuffer(gl.ARRAY_BUFFER, texCoordBuffer);
-    gl.enableVertexAttribArray(texCoordLoc);
-    gl.vertexAttribPointer(texCoordLoc, 2, gl.FLOAT, false, 0, 0);
-    
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.textures[0]);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_image'), 0);
-    
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.flowTexture);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_flowField'), 1);
-    
-    gl.uniform2f(gl.getUniformLocation(program, 'u_resolution'), width, height);
-    gl.uniform1fv(gl.getUniformLocation(program, 'u_kernel'), paddedKernel);
-    gl.uniform1i(gl.getUniformLocation(program, 'u_kernelSize'), kernel.length);
-    
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    
-    const outputRGBA = new Uint8Array(width * height * 4);
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, outputRGBA);
-    
-    const output = createChannelImage(width, height);
-    for (let i = 0; i < output.data.length; i++) {
-      output.data[i] = outputRGBA[i * 4] / 255;
-    }
-    
-    return output;
+    return this.runGuarded(gl, () => {
+      this.ensureTextureSize(gl, width, height);
+      if (this.flowDirty) this.uploadFlowField(gl, width, height);
+      
+      gl.bindTexture(gl.TEXTURE_2D, this.textures[0]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, width, height, 0, gl.RED, gl.FLOAT, input.data);
+      
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.textures[1], 0);
+      gl.viewport(0, 0, width, height);
+      gl.useProgram(program);
+      
+      const positionLoc = gl.getAttribLocation(program, 'a_position');
+      gl.bindBuffer(gl.ARRAY_BUFFER, quadBuffer);
+      gl.enableVertexAttribArray(positionLoc);
+      gl.vertexAttribPointer(positionLoc, 2, gl.FLOAT, false, 0, 0);
+      
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, this.textures[0]);
+      gl.uniform1i(gl.getUniformLocation(program, 'u_image'), 0);
+      
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.flowTexture);
+      gl.uniform1i(gl.getUniformLocation(program, 'u_flowField'), 1);
+      
+      gl.uniform1fv(gl.getUniformLocation(program, 'u_kernel'), paddedKernel);
+      gl.uniform1i(gl.getUniformLocation(program, 'u_kernelSize'), kernel.length);
+      
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      
+      // RGBA/FLOAT is the readback format guaranteed for float framebuffers
+      const outputRGBA = new Float32Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.FLOAT, outputRGBA);
+      
+      const output = createChannelImage(width, height);
+      for (let i = 0; i < output.data.length; i++) {
+        output.data[i] = outputRGBA[i * 4];
+      }
+      
+      return output;
+    });
   }
   
   dispose(): void {
@@ -456,7 +446,6 @@ export class WebGLFlowGuidedBlur extends BaseWebGLStrategy implements BlurStrate
     
     gl.deleteProgram(this.resources.program);
     gl.deleteBuffer(this.resources.quadBuffer);
-    gl.deleteBuffer(this.resources.texCoordBuffer);
     
     for (const tex of this.textures) {
       gl.deleteTexture(tex);
@@ -468,13 +457,19 @@ export class WebGLFlowGuidedBlur extends BaseWebGLStrategy implements BlurStrate
       gl.deleteFramebuffer(this.framebuffer);
     }
     
+    // Browsers cap live contexts, so release this one now rather than at GC
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    
     this.resources = null;
+    this.currentWidth = 0;
+    this.currentHeight = 0;
     this.textures = [];
     this.flowTexture = null;
     this.framebuffer = null;
   }
 }
 
+/**
 /**
  * Configuration for WebGPU blur
  */

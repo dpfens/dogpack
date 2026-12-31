@@ -1,56 +1,56 @@
-/**
- * Fragment shader for flow-guided blur (WebGL2)
- * Uses line integral convolution along edge tangent directions
- */
 #version 300 es
-  precision highp float;
-  
-  uniform sampler2D u_image;
-  uniform sampler2D u_flowField;
-  uniform vec2 u_resolution;
-  uniform float u_kernel[64];
-  uniform int u_kernelSize;
-  
-  in vec2 v_texCoord;
-  out vec4 fragColor;
-  
-  void main() {
-    vec2 texelSize = 1.0 / u_resolution;
-    int halfSize = u_kernelSize / 2;
-    
-    vec2 flow = texture(u_flowField, v_texCoord).rg * 2.0 - 1.0;
-    
-    float result = 0.0;
-    float weightSum = 0.0;
-    
-    // Sample along positive flow direction
-    vec2 pos = v_texCoord;
-    for (int i = 0; i < 32; i++) {
-      if (i > halfSize) break;
-      int idx = halfSize + i;
-      if (idx >= u_kernelSize) break;
-      
-      result += texture(u_image, pos).r * u_kernel[idx];
-      weightSum += u_kernel[idx];
-      
-      vec2 localFlow = texture(u_flowField, pos).rg * 2.0 - 1.0;
-      pos += localFlow * texelSize;
-    }
-    
-    // Sample along negative flow direction
-    pos = v_texCoord;
-    for (int i = 1; i < 32; i++) {
-      if (i > halfSize) break;
-      int idx = halfSize - i;
-      if (idx < 0) break;
-      
-      vec2 localFlow = texture(u_flowField, pos).rg * 2.0 - 1.0;
-      pos -= localFlow * texelSize;
-      
-      result += texture(u_image, pos).r * u_kernel[idx];
-      weightSum += u_kernel[idx];
-    }
-    
-    result = weightSum > 0.0 ? result / weightSum : 0.0;
-    fragColor = vec4(result, result, result, 1.0);
+// Flow-guided blur using line integral convolution along edge tangents (WebGL2).
+// #version must stay on the first line. Sampling matches webgpu-flow-blur.wgsl.
+precision highp float;
+precision highp int;
+precision highp sampler2D;
+
+uniform sampler2D u_image;     // R32F, values are not limited to 0..1
+uniform sampler2D u_flowField; // RG32F, unit tangents
+uniform float u_kernel[128];
+uniform int u_kernelSize;
+
+out vec4 fragColor;
+
+float fetchClamped(ivec2 p) {
+  return texelFetch(u_image, clamp(p, ivec2(0), textureSize(u_image, 0) - 1), 0).r;
+}
+
+// Done by hand: LINEAR filtering of float textures needs an optional extension
+float sampleBilinear(vec2 p) {
+  ivec2 p0 = ivec2(floor(p));
+  vec2 f = p - floor(p);
+  float top = mix(fetchClamped(p0), fetchClamped(p0 + ivec2(1, 0)), f.x);
+  float bottom = mix(fetchClamped(p0 + ivec2(0, 1)), fetchClamped(p0 + ivec2(1, 1)), f.x);
+  return mix(top, bottom, f.y);
+}
+
+vec2 getTangent(vec2 p) {
+  ivec2 nearest = ivec2(floor(p + 0.5));
+  return texelFetch(u_flowField, clamp(nearest, ivec2(0), textureSize(u_flowField, 0) - 1), 0).rg;
+}
+
+void main() {
+  vec2 start = floor(gl_FragCoord.xy);
+  int halfSize = u_kernelSize / 2;
+  float sum = 0.0;
+  float weightSum = 0.0;
+
+  // Sample along positive flow direction
+  vec2 pos = start;
+  for (int i = halfSize; i < u_kernelSize; i++) {
+    sum += sampleBilinear(pos) * u_kernel[i];
+    weightSum += u_kernel[i];
+    pos += getTangent(pos);
   }
+
+  // Sample along negative flow direction
+  pos = start;
+  for (int i = halfSize - 1; i >= 0; i--) {
+    pos -= getTangent(pos);
+    sum += sampleBilinear(pos) * u_kernel[i];
+    weightSum += u_kernel[i];
+  }
+
+  fragColor = vec4(weightSum > 0.0 ? sum / weightSum : 0.0, 0.0, 0.0, 1.0);
+}
