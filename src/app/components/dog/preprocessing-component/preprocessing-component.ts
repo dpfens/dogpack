@@ -50,13 +50,24 @@ export class PreprocessingComponent {
   readonly addableSteps = ADDABLE_STEPS;
   readonly presetNames = PRESET_NAMES;
 
+  /** Identifies the newest run, so slower, older runs can be discarded. */
+  private latestRun = 0;
+
   __on_change__ = effect(async () => {
+    const run = ++this.latestRun;
     this.dogService.setPending({kind: 'preprocessing'});
-    const { imageData, channel } = await this.preprocessing.apply(this.steps(), this.image(), this.channelMode());
-    this.channelImage.emit(imageData);
-    this.lastOutput.set(imageData);
-    this.dogService.show({ kind: 'preprocessing' }, imageData);
-    this.dogService.setWorkingImage(channel);
+    try {
+      const { imageData, channel } = await this.preprocessing.apply(this.steps(), this.image(), this.channelMode());
+      if (run !== this.latestRun) return;
+      this.channelImage.emit(imageData);
+      this.lastOutput.set(imageData);
+      this.dogService.show({ kind: 'preprocessing' }, imageData);
+      this.dogService.setWorkingImage(channel);
+    } catch (err) {
+      if (run !== this.latestRun) return;
+      console.error(err);
+      this.dogService.fail('Preprocessing failed.');
+    }
   });
 
   stepSummary(type: PipelineStepConfig['type'] | undefined): string {

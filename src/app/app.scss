@@ -13,6 +13,14 @@
     border-color: var(--bs-primary);
     color: var(--bs-body-color);
   }
+
+  // The file input is visually hidden, so show its keyboard focus here.
+  &:has(input:focus-visible) {
+    border-color: var(--bs-primary);
+    color: var(--bs-body-color);
+    outline: 3px solid var(--bs-primary);
+    outline-offset: 2px;
+  }
 }
 
 .landing.dragging .upload-dropzone {

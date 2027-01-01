@@ -75,6 +75,7 @@ export class WorkbenchComponent {
   readonly activeImage = this.dogService.activeImage;
   readonly activeLabel = this.dogService.activeLabel;
   readonly pending = this.dogService.pending;
+  readonly previewError = this.dogService.error;
 
   readonly defaultNodes: Signal<DogNode[]> = computed(() => {
     return [DEFAULT_ADOG_NODE, DEFAULT_XDOG_NODE];
@@ -82,6 +83,7 @@ export class WorkbenchComponent {
 
   readonly canvasStatus = computed<ImageStatus>(() => {
     if (this.pending()) return 'loading';
+    if (this.dogService.error()) return 'error';
     return this.activeImage() ? 'ready' : 'idle';
   });
 

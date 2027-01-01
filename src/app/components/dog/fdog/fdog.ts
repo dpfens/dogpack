@@ -27,6 +27,10 @@ import { FDoGPresetName } from 'dogpack';
   providers: [],
 })
 export class FDogComponent extends DogPreviewableComponent<FDogConfig> {
+  private static nextUid = 0;
+  /** Keeps DOM ids unique when several instances are on the page. */
+  readonly uid = FDogComponent.nextUid++;
+
 
   readonly paramRanges: Record<DogConfigParamType | FDogConfigParamType, ParamRange> =
     FDOG_PARAM_RANGES;

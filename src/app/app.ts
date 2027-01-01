@@ -137,7 +137,7 @@ export class AppComponent implements OnInit {
       dateModified: new Date(VERSION.buildDate).toISOString(),
       license: this.licenseUrl,
       isAccessibleForFree: true,
-      image: `${APP_URL}assets/images/dog/fdog.png`,
+      image: `${APP_URL}assets/images/dog/fdog.webp`,
       author: {
         '@type': 'Person',
         name: 'Doug Fenstermacher',
@@ -338,35 +338,35 @@ export class AppComponent implements OnInit {
   examples: ProcessingExample[] = [
     {
       originalUrl: "assets/images/boat/original.webp",
-      finalUrl: "assets/images/boat/xdog.png",
+      finalUrl: "assets/images/boat/xdog.webp",
     },
     {
       originalUrl: "assets/images/car/original.webp",
-      finalUrl: "assets/images/car/xdog-hard.png",
+      finalUrl: "assets/images/car/xdog-hard.webp",
     },
     {
       originalUrl: "assets/images/dog/original.webp",
-      finalUrl: "assets/images/dog/fdog.png",
+      finalUrl: "assets/images/dog/fdog.webp",
     },
     {
       originalUrl: "assets/images/garage/original.webp",
-      finalUrl: "assets/images/garage/xdog-2.png",
+      finalUrl: "assets/images/garage/xdog.webp",
     },
     {
       originalUrl: "assets/images/house/original.webp",
-      finalUrl: "assets/images/house/fdog.png",
+      finalUrl: "assets/images/house/fdog.webp",
     },
     {
       originalUrl: "assets/images/marina/original.webp",
-      finalUrl: "assets/images/marina/xdog.png",
+      finalUrl: "assets/images/marina/xdog.webp",
     },
     {
       originalUrl: "assets/images/spike/original.webp",
-      finalUrl: "assets/images/spike/xdog.png",
+      finalUrl: "assets/images/spike/xdog.webp",
     },
     {
       originalUrl: "assets/images/yard/original.webp",
-      finalUrl: "assets/images/yard/xdog.png",
+      finalUrl: "assets/images/yard/xdog.webp",
     },
   ];
 }

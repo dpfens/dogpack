@@ -56,6 +56,8 @@ export class ParamSliderComponent implements ControlValueAccessor {
   }
 
   protected update(raw: string): void {
+    // Number('') is 0. The field reads '' while cleared or partly typed ("-").
+    if (raw.trim() === '') return;
     const n = Number(raw);
     if (Number.isNaN(n)) return;
     this.value.set(n);
@@ -73,7 +75,9 @@ export class ParamSliderComponent implements ControlValueAccessor {
 
   // Fired on the number input's `blur`: mark touched (as before) and
   // also treat it as a commit.
-  protected numberBlurred(): void {
+  protected numberBlurred(input: HTMLInputElement): void {
+    // Restore the current value if the field was left empty.
+    if (input.value === '') input.value = String(this.value());
     this.onTouched();
     this.commit();
   }

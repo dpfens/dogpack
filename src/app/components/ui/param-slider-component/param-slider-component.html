@@ -20,5 +20,5 @@
     [value]="value()"
     [disabled]="disabled()"
     (input)="update($any($event.target).value)"
-    (blur)="numberBlurred()" />
+    (blur)="numberBlurred($any($event.target))" />
 </div>

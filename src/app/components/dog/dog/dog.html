@@ -36,10 +36,10 @@
             class="form-check-input"
             type="checkbox"
             role="switch"
-            id="pAutoToggle"
+            [id]="'pAutoToggle-' + uid"
             [checked]="pAuto()"
             (change)="onPAutoToggle($any($event.target).checked)" />
-          <label class="form-check-label small" for="pAutoToggle">Adjust by area</label>
+          <label class="form-check-label small" [attr.for]="'pAutoToggle-' + uid">Adjust by area</label>
         </span>
       </label>
 
@@ -106,10 +106,10 @@
             class="form-check-input"
             type="checkbox"
             role="switch"
-            id="epsilonAutoToggle"
+            [id]="'epsilonAutoToggle-' + uid"
             [checked]="epsilonAuto()"
             (change)="onEpsilonAutoToggle($any($event.target).checked)" />
-          <label class="form-check-label small" for="epsilonAutoToggle">Adjust by area</label>
+          <label class="form-check-label small" [attr.for]="'epsilonAutoToggle-' + uid">Adjust by area</label>
         </span>
       </label>
 
@@ -153,10 +153,10 @@
             class="form-check-input"
             type="checkbox"
             role="switch"
-            id="phiAutoToggle"
+            [id]="'phiAutoToggle-' + uid"
             [checked]="phiAuto()"
             (change)="onPhiAutoToggle($any($event.target).checked)" />
-          <label class="form-check-label small" for="phiAutoToggle">Adjust by area</label>
+          <label class="form-check-label small" [attr.for]="'phiAutoToggle-' + uid">Adjust by area</label>
         </span>
       </label>
 

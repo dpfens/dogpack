@@ -26,6 +26,10 @@ import { presetFromLibrary } from '../../../utilities/dog';
   providers: [],
 })
 export class HDogComponent implements DogModelProvider<HDogConfig> {
+  private static nextUid = 0;
+  /** Keeps DOM ids unique when several instances are on the page. */
+  readonly uid = HDogComponent.nextUid++;
+
   readonly fdogRanges = FDOG_PARAM_RANGES;
   readonly adogRanges = ADOG_PARAM_RANGES;
   readonly paramRanges: Record<HDogConfigParamType, ParamRange> = HDOG_PARAM_RANGES;

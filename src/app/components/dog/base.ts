@@ -60,7 +60,12 @@ export abstract class DogPreviewableComponent<T extends DogNode> implements DogM
       if (image) {
         this.channelImage.emit(image);
         this.dogService.show(this.focusLabel(), luminanceToImageData(image));
+      } else {
+        this.dogService.fail('Processing is not available in this browser.');
       }
+    } catch (err) {
+      console.error(err);
+      this.dogService.fail('Could not generate the preview.');
     } finally {
       this.previewPending.set(false);
       this.analytics.trackDogPreviewRun(this.focusLabel().kind, performance.now() - start);

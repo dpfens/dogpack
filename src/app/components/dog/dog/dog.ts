@@ -61,6 +61,10 @@ type DogFormControls = {
   templateUrl: './dog.html',
 })
 export class DogComponent {
+  private static nextUid = 0;
+  /** Keeps DOM ids unique when several instances are on the page. */
+  readonly uid = DogComponent.nextUid++;
+
   dog = inject(DoGService);
   ranges = input.required<Record<DogConfigParamType, ParamRange>>();
   preset = input<Partial<WireDoGConfig> | null>(null);

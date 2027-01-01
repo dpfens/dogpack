@@ -18,6 +18,7 @@
               [imageData]="activeImage()"
               [compareWith]="sourceImage()"
               [status]="canvasStatus()"
+              [errorMessage]="previewError() ?? ''"
               [downloadEnabled]="true"
               [downloadFilename]="'dogpack-result.png'"
             />

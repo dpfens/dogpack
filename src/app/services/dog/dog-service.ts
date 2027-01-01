@@ -27,9 +27,14 @@ export class DoGService implements OnDestroy {
   readonly activeLabel = this._activeLabel.asReadonly();
   readonly pending = this._pending.asReadonly();
 
+  private readonly _error = signal<string | null>(null);
+  /** Message from the most recent failed run, cleared by the next one. */
+  readonly error = this._error.asReadonly();
+
   /** Call right before starting a run, so the canvas can show a loading state. */
   setPending(label: DogFocusLabel): void {
     this._activeLabel.set(label);
+    this._error.set(null);
     this._pending.set(true);
   }
 
@@ -37,6 +42,13 @@ export class DoGService implements OnDestroy {
   show(label: DogFocusLabel, image: ImageData): void {
     this._activeLabel.set(label);
     this._activeImage.set(image);
+    this._error.set(null);
+    this._pending.set(false);
+  }
+
+  /** Call when a run fails, so the canvas stops loading and says why. */
+  fail(message: string): void {
+    this._error.set(message);
     this._pending.set(false);
   }
 

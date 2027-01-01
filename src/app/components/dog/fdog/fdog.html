@@ -67,10 +67,10 @@
     <input
       type="checkbox"
       class="form-check-input"
-      id="confidenceWeightingToggle"
+      [id]="'confidenceWeightingToggle-' + uid"
       [checked]="confidenceWeightingEnabled()"
       (change)="toggleConfidenceWeighting($any($event.target).checked)" />
-    <label class="form-check-label" for="confidenceWeightingToggle">
+    <label class="form-check-label" [attr.for]="'confidenceWeightingToggle-' + uid">
       Reduce noise in unclear areas
     </label>
     <div class="form-text">
@@ -95,22 +95,22 @@
       </div>
 
       <div class="form-check mb-2">
-        <input type="checkbox" class="form-check-input" id="sigmaMBlendToggle" [formControl]="sigmaMBlend" />
-        <label class="form-check-label" for="sigmaMBlendToggle">
+        <input type="checkbox" class="form-check-input" [id]="'sigmaMBlendToggle-' + uid" [formControl]="sigmaMBlend" />
+        <label class="form-check-label" [attr.for]="'sigmaMBlendToggle-' + uid">
           Lengthen strokes mainly where direction is clear
         </label>
       </div>
 
       <div class="form-check mb-2">
-        <input type="checkbox" class="form-check-input" id="sigmaABlendToggle" [formControl]="sigmaABlend" />
-        <label class="form-check-label" for="sigmaABlendToggle">
+        <input type="checkbox" class="form-check-input" [id]="'sigmaABlendToggle-' + uid" [formControl]="sigmaABlend" />
+        <label class="form-check-label" [attr.for]="'sigmaABlendToggle-' + uid">
           Smooth jagged edges mainly where direction is clear
         </label>
       </div>
 
       <div class="form-check mb-3">
-        <input type="checkbox" class="form-check-input" id="pByMagnitudeToggle" [formControl]="pByMagnitude" />
-        <label class="form-check-label" for="pByMagnitudeToggle">
+        <input type="checkbox" class="form-check-input" [id]="'pByMagnitudeToggle-' + uid" [formControl]="pByMagnitude" />
+        <label class="form-check-label" [attr.for]="'pByMagnitudeToggle-' + uid">
           Strengthen lines mainly on bold edges
         </label>
       </div>

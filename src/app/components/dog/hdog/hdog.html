@@ -27,14 +27,14 @@
         type="button"
         class="accordion-button collapsed"
         data-bs-toggle="collapse"
-        data-bs-target="#hdog-fdog-collapse"
+        [attr.data-bs-target]="'#hdog-fdog-collapse-' + uid"
         aria-expanded="false"
-        aria-controls="hdog-fdog-collapse"
+        [attr.aria-controls]="'hdog-fdog-collapse-' + uid"
       >
         Lines (FDoG)
       </button>
     </h2>
-    <div id="hdog-fdog-collapse" class="accordion-collapse collapse">
+    <div [id]="'hdog-fdog-collapse-' + uid" class="accordion-collapse collapse">
       <div class="accordion-body">
         <fdog [preset]="fdogPreset()" />
       </div>
@@ -47,14 +47,14 @@
         type="button"
         class="accordion-button collapsed"
         data-bs-toggle="collapse"
-        data-bs-target="#hdog-adog-collapse"
+        [attr.data-bs-target]="'#hdog-adog-collapse-' + uid"
         aria-expanded="false"
-        aria-controls="hdog-adog-collapse"
+        [attr.aria-controls]="'hdog-adog-collapse-' + uid"
       >
         Shading (ADoG)
       </button>
     </h2>
-    <div id="hdog-adog-collapse" class="accordion-collapse collapse">
+    <div [id]="'hdog-adog-collapse-' + uid" class="accordion-collapse collapse">
       <div class="accordion-body">
         <adog [preset]="adogPreset()" />
       </div>
